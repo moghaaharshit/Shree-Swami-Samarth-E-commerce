@@ -115,6 +115,11 @@ export default function AdminPage() {
               <p><strong>{order.customer.fullName}</strong></p>
               <p>📞 {order.customer.phone}</p>
               <p>📍 {order.customer.address}</p>
+              {order.locationLink && (
+                <p>
+                  🗺️ Google Maps: <a href={order.locationLink} target="_blank" rel="noopener noreferrer">{order.locationLink}</a>
+                </p>
+              )}
               <p>Payment: {order.paymentMethod === "cod" ? "Cash on Delivery" : "Online"}</p>
             </div>
             <ul className="admin-order-items">

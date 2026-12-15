@@ -12,6 +12,7 @@ import {
 } from "react";
 import { PRODUCTS, type GroupKey, type Product, type Variant } from "@/data/site";
 import { scrollToId } from "@/lib/utils";
+import { subscribeAuth, signInWithGoogle as firebaseSignIn, signOutUser as firebaseSignOut, type AuthUser } from "@/lib/auth";
 
 export type CartLine = {
   id: string;
@@ -36,13 +37,20 @@ type StoreValue = {
   cartDetails: CartDetail[];
   cartCount: number;
   cartTotal: number;
-  addToCart: (product: Product, variantIndex?: number, qty?: number) => void;
+  addToCart: (product: Product, variantIndex?: number, qty?: number) => void | Promise<void>;
   updateQty: (id: string, delta: number) => void;
   removeFromCart: (id: string) => void;
   clearCart: () => void;
   cartOpen: boolean;
   openCart: () => void;
   closeCart: () => void;
+
+  user: AuthUser | null;
+  authReady: boolean;
+  signInWithGoogle: () => Promise<void>;
+  signOutUser: () => Promise<void>;
+
+  flyingItem: { image: string; name: string } | null;
 
   wishlist: string[];
   toggleWishlist: (slug: string) => void;
@@ -94,6 +102,9 @@ function isGroupKey(value: string): value is GroupKey {
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [flyingItem, setFlyingItem] = useState<{ image: string; name: string } | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [cartOpen, setCartOpen] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
@@ -150,6 +161,24 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setHydrated(true);
   }, []);
 
+  // Subscribe to Firebase auth state.
+  useEffect(() => {
+    const unsub = subscribeAuth((u) => {
+      setUser(
+        u
+          ? {
+              uid: u.uid,
+              displayName: u.displayName,
+              email: u.email,
+              photoURL: u.photoURL,
+            }
+          : null,
+      );
+      setAuthReady(true);
+    });
+    return () => unsub();
+  }, []);
+
   // Save cart and wishlist.
   useEffect(() => {
     if (!hydrated) return;
@@ -197,8 +226,36 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const openCart = useCallback(() => setCartOpen(true), []);
   const closeCart = useCallback(() => setCartOpen(false), []);
 
+  const signInWithGoogle = useCallback(async () => {
+    try {
+      const u = await firebaseSignIn();
+      setUser({
+        uid: u.uid,
+        displayName: u.displayName,
+        email: u.email,
+        photoURL: u.photoURL,
+      });
+    } catch (err) {
+      console.error(err);
+      throw err;
+    }
+  }, []);
+
+  const signOutUser = useCallback(async () => {
+    await firebaseSignOut();
+    setUser(null);
+  }, []);
+
   const addToCart = useCallback(
-    (product: Product, variantIndex = 0, qty = 1) => {
+    async (product: Product, variantIndex = 0, qty = 1) => {
+      if (!user) {
+        try {
+          await firebaseSignIn();
+        } catch {
+          showToast("साइन इन अयशस्वी");
+          return;
+        }
+      }
       const safeIndex =
         variantIndex >= 0 && variantIndex < product.variants.length
           ? variantIndex
@@ -215,10 +272,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         return [...prev, { id, slug: product.slug, variantIndex: safeIndex, qty }];
       });
-      setCartOpen(true);
+      // Attractive fly-to-cart animation, then open drawer.
+      setFlyingItem({ image: product.image, name: product.name.mr });
+      window.setTimeout(() => {
+        setFlyingItem(null);
+        setCartOpen(true);
+      }, 1150);
       showToast(`${product.name.mr} कार्टमध्ये जोडले`);
     },
-    [showToast],
+    [showToast, user, firebaseSignIn],
   );
 
   const updateQty = useCallback((id: string, delta: number) => {
@@ -422,6 +484,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       cartOpen,
       openCart,
       closeCart,
+
+      user,
+      authReady,
+      signInWithGoogle,
+      signOutUser,
+
+      flyingItem,
+
       wishlist,
       toggleWishlist,
       toast,
@@ -454,6 +524,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       cartOpen,
       openCart,
       closeCart,
+
+      user,
+      authReady,
+      signInWithGoogle,
+      signOutUser,
+
+      flyingItem,
+
       wishlist,
       toggleWishlist,
       toast,

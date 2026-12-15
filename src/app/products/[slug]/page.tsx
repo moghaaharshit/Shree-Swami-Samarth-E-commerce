@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { getProduct, PRODUCTS } from "@/data/site";
 import { SITE_URL } from "@/lib/constants";
 import ProductDetail from "@/components/ProductDetail";
+import Footer from "@/components/Footer";
+import FlyToCart from "@/components/FlyToCart";
 import { StoreProvider } from "@/components/StoreProvider";
 
 export function generateStaticParams() {
@@ -35,6 +37,8 @@ export default async function ProductPage({
   return (
     <StoreProvider>
       <ProductDetail />
+      <FlyToCart />
+      <Footer />
     </StoreProvider>
   );
 }

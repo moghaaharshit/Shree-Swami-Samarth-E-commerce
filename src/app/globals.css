@@ -3611,3 +3611,102 @@ ul {
 .admin-order-items { margin: 0.75rem 0; padding-left: 1.25rem; color: #555; }
 .admin-order-items li { margin: 0.25rem 0; }
 .admin-order-total { font-size: 1.1rem; color: #6b1010; }
+
+/* Fly-to-cart 3D bag animation */
+.fly-to-cart-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  overflow: hidden;
+}
+.fly-bag {
+  position: absolute;
+  right: 24px;
+  top: 24px;
+  width: 72px;
+  height: 72px;
+  filter: drop-shadow(0 8px 18px rgba(107, 16, 16, 0.35));
+  animation: bag-shake 1.15s ease-in-out;
+}
+.fly-bag-svg {
+  width: 100%;
+  height: 100%;
+}
+.fly-product-img {
+  position: absolute;
+  left: 50%;
+  top: 45%;
+  width: 90px;
+  height: 90px;
+  object-fit: cover;
+  border-radius: 12px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  transform: translate(-50%, -50%);
+  animation: fly-to-bag 1.15s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+@keyframes fly-to-bag {
+  0% {
+    transform: translate(-50%, -50%) scale(1) rotate(0deg);
+    opacity: 1;
+  }
+  60% {
+    transform: translate(25vw, -30vh) scale(0.55) rotate(18deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(42vw, -42vh) scale(0.12) rotate(40deg);
+    opacity: 0;
+  }
+}
+@keyframes bag-shake {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  40% { transform: scale(1.15) rotate(-8deg); }
+  60% { transform: scale(1.1) rotate(6deg); }
+  80% { transform: scale(1.05) rotate(-3deg); }
+}
+
+/* Auth notice */
+.auth-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  margin: 1.25rem 0;
+  background: #fff7e6;
+  border: 1px solid #d4a017;
+  border-radius: 12px;
+  flex-wrap: wrap;
+}
+
+/* Location button */
+.location-btn {
+  margin-top: 0.6rem;
+}
+.location-link {
+  margin-top: 0.4rem;
+  font-size: 0.85rem;
+  word-break: break-all;
+}
+.location-link a {
+  color: #6b1010;
+}
+
+/* User avatar */
+.user-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+/* Related products */
+.related-products-section {
+  padding: 2.5rem 0 3rem;
+}
+.related-title {
+  font-size: 1.6rem;
+  margin-bottom: 1.25rem;
+  color: #6b1010;
+}

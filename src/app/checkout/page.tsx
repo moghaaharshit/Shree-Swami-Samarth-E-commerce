@@ -10,7 +10,7 @@ import { CartIcon, CheckIcon, PhoneIcon, MapPinIcon } from "@/components/Icons";
 
 function CheckoutInner() {
   const router = useRouter();
-  const { cartDetails, cartTotal, cartCount, clearCart, showToast } = useStore();
+  const { cartDetails, cartTotal, cartCount, clearCart, showToast, user, signInWithGoogle } = useStore();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -18,11 +18,44 @@ function CheckoutInner() {
   const [submitting, setSubmitting] = useState(false);
   const [placed, setPlaced] = useState(false);
   const [orderId, setOrderId] = useState("");
+  const [locationLink, setLocationLink] = useState("");
+  const [locating, setLocating] = useState(false);
 
   const hasItems = cartDetails.length > 0;
 
+  const handleUseLocation = () => {
+    if (typeof navigator === "undefined" || !navigator.geolocation) {
+      showToast("लोकेशन सपोर्ट नाही");
+      return;
+    }
+    setLocating(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        const link = `https://www.google.com/maps?q=${latitude},${longitude}`;
+        setLocationLink(link);
+        setLocating(false);
+        showToast("लोकेशन मिळाले");
+      },
+      (err) => {
+        console.error(err);
+        setLocating(false);
+        showToast("लोकेशन मिळाले नाही");
+      },
+      { enableHighAccuracy: true, timeout: 10000 },
+    );
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      try {
+        await signInWithGoogle();
+      } catch {
+        showToast("साइन इन अयशस्वी");
+        return;
+      }
+    }
     if (!hasItems) {
       showToast("कार्ट रिकामे आहे");
       return;
@@ -47,6 +80,8 @@ function CheckoutInner() {
         paymentMethod,
         items,
         total: cartTotal,
+        locationLink: locationLink || undefined,
+        userId: user?.uid,
       });
       setOrderId(id);
       clearCart();
@@ -101,6 +136,14 @@ function CheckoutInner() {
   return (
     <div className="container checkout-container">
       <h1 className="checkout-title">चेकआउट</h1>
+      {!user && (
+        <div className="auth-notice">
+          <p>ऑर्डर करण्यासाठी Google ने साइन इन करा.</p>
+          <button type="button" className="btn btn-primary" onClick={() => signInWithGoogle().catch(() => showToast("साइन इन अयशस्वी"))}>
+            Continue with Google
+          </button>
+        </div>
+      )}
       <div className="checkout-grid">
         <form className="checkout-form" onSubmit={handleSubmit}>
           <div className="form-field">
@@ -139,6 +182,19 @@ function CheckoutInner() {
               rows={4}
               required
             />
+            <button
+              type="button"
+              className="btn btn-outline location-btn"
+              onClick={handleUseLocation}
+              disabled={locating}
+            >
+              {locating ? "लोकेशन मिळवत आहे..." : "📍 माझे लोकेशन वापरा"}
+            </button>
+            {locationLink && (
+              <p className="location-link">
+                Google Maps: <a href={locationLink} target="_blank" rel="noopener noreferrer">{locationLink}</a>
+              </p>
+            )}
           </div>
           <div className="form-field">
             <label>पेमेंट पद्धत</label>

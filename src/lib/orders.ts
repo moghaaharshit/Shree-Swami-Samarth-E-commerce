@@ -37,6 +37,9 @@ export type Order = {
   status: "placed" | "confirmed" | "delivered" | "cancelled";
   createdAt?: Timestamp | null;
   createdAtMs?: number;
+  locationLink?: string;
+  userId?: string;
+  userEmail?: string;
 };
 
 const ORDERS_COLLECTION = "orders";

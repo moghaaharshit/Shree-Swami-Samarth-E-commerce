@@ -1,5 +1,6 @@
 import About from "@/components/About";
 import CartDrawer from "@/components/CartDrawer";
+import FlyToCart from "@/components/FlyToCart";
 import Categories from "@/components/Categories";
 import Faq from "@/components/Faq";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
@@ -147,6 +148,7 @@ export default function HomePage() {
         </main>
         <Footer />
         <CartDrawer />
+        <FlyToCart />
         <FloatingWhatsApp />
         <Toast />
       </StoreProvider>

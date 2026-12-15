@@ -1,9 +1,10 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useState } from "react";
-import { getProduct } from "@/data/site";
+import { getProduct, PRODUCTS } from "@/data/site";
 import { useStore } from "@/components/StoreProvider";
 import { formatINR } from "@/lib/utils";
 import {
@@ -40,18 +41,23 @@ export default function ProductDetail() {
   const variant = product.variants[safeIndex];
   const liked = wishlist.includes(product.slug);
 
-  const handleAdd = () => {
-    addToCart(product, safeIndex, qty);
+  const handleAdd = async () => {
+    await addToCart(product, safeIndex, qty);
   };
 
-  const handleBuyNow = () => {
-    addToCart(product, safeIndex, qty);
+  const handleBuyNow = async () => {
+    await addToCart(product, safeIndex, qty);
     router.push("/checkout");
   };
 
+  const related = PRODUCTS.filter(
+    (p) => p.slug !== product.slug && p.groups.some((g) => product.groups.includes(g)),
+  ).slice(0, 4);
+
   return (
-    <section className="product-detail-section">
-      <div className="container product-detail-grid">
+    <>
+      <section className="product-detail-section">
+        <div className="container product-detail-grid">
         <div className="product-detail-image-wrap">
           <Image
             src={product.image}
@@ -159,5 +165,42 @@ export default function ProductDetail() {
         </div>
       </div>
     </section>
+
+      {related.length > 0 && (
+        <section className="related-products-section">
+          <div className="container">
+            <h2 className="related-title">संबंधित उत्पादने</h2>
+            <div className="products-grid" data-count={related.length}>
+              {related.map((p) => (
+                <article key={p.slug} className="product-card" data-reveal>
+                  <Link href={`/products/${p.slug}`} className="product-image-link">
+                    <div className="product-image-wrap">
+                      <Image
+                        src={p.image}
+                        alt={p.imageAlt.mr}
+                        fill
+                        sizes="(max-width: 600px) 86vw, (max-width: 1000px) 42vw, 280px"
+                        className="product-img"
+                      />
+                    </div>
+                  </Link>
+                  <div className="product-body">
+                    <h3 className="product-name">
+                      <Link href={`/products/${p.slug}`}>
+                        <span>{p.name.mr}</span>
+                        {p.line2 && <span className="product-line2"> {p.line2.mr}</span>}
+                      </Link>
+                    </h3>
+                    <p className="product-price">
+                      <span className="price-value">₹{formatINR(p.unitPrice)}</span>
+                    </p>
+                  </div>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+    </>
   );
 }

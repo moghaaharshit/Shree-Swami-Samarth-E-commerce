@@ -45,6 +45,9 @@ export default function Header() {
     toggleWishlistView,
     openCart,
     showToast,
+    user,
+    signInWithGoogle,
+    signOutUser,
   } = useStore();
 
   const router = useRouter();
@@ -263,21 +266,35 @@ export default function Header() {
           </form>
 
           <div className="header-actions">
-            <button
-              type="button"
-              className="icon-action"
-              onClick={() =>
-                showToast(
-                  `ऑर्डर व चौकशीसाठी ${SITE.phones[0]} किंवा ${SITE.phones[1]} वर कॉल करा`,
-                )
-              }
-              aria-label="माझे खाते – फोनद्वारे संपर्क करा"
-            >
-              <span className="icon-action-glyph">
-                <UserIcon />
-              </span>
-              <span className="icon-action-label">माझे खाते</span>
-            </button>
+            {user ? (
+              <button
+                type="button"
+                className="icon-action"
+                onClick={() => signOutUser().catch(() => {})}
+                aria-label="साइन आउट"
+              >
+                <span className="icon-action-glyph">
+                  {user.photoURL ? (
+                    <img src={user.photoURL} alt="" className="user-avatar" />
+                  ) : (
+                    <UserIcon />
+                  )}
+                </span>
+                <span className="icon-action-label">{user.displayName?.split(" ")[0] ?? "खाते"}</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="icon-action"
+                onClick={() => signInWithGoogle().catch(() => showToast("साइन इन अयशस्वी"))}
+                aria-label="Google ने साइन इन करा"
+              >
+                <span className="icon-action-glyph">
+                  <UserIcon />
+                </span>
+                <span className="icon-action-label">साइन इन</span>
+              </button>
+            )}
 
             <button
               type="button"
