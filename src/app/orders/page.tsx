@@ -6,7 +6,7 @@ import { StoreProvider, useStore } from "@/components/StoreProvider";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { fetchOrdersByUser, type Order } from "@/lib/orders";
-import { formatINR } from "@/lib/utils";
+import OrderCard from "@/components/OrderCard";
 
 function OrdersInner() {
   const router = useRouter();
@@ -65,10 +65,13 @@ function OrdersInner() {
 
   return (
     <div className="container" style={{ padding: "2rem 1rem 4rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem", flexWrap: "wrap", gap: "0.75rem" }}>
-        <h1 style={{ fontFamily: "\"Rozha One\", serif", color: "#6b1010", margin: 0 }}>माझे ऑर्डर</h1>
+      <div className="admin-main-head" style={{ marginBottom: "1.5rem" }}>
+        <div>
+          <h1 className="admin-main-title">माझे ऑर्डर</h1>
+          <p className="admin-main-sub">तुमच्या सर्व ऑर्डरचा तपशील</p>
+        </div>
         <button className="btn btn-outline" onClick={load} disabled={loading}>
-          {loading ? "Loading..." : "Refresh"}
+          {loading ? "Loading..." : "🔄 Refresh"}
         </button>
       </div>
 
@@ -80,39 +83,7 @@ function OrdersInner() {
 
       <div className="admin-orders">
         {orders.map((order) => (
-          <div key={order.id} className="admin-order-card">
-            <div className="admin-order-head">
-              <strong>#{order.id}</strong>
-              <span className="admin-order-status">{order.status}</span>
-              <span className="admin-order-date">
-                {order.createdAtMs ? new Date(order.createdAtMs).toLocaleString("en-IN") : ""}
-              </span>
-            </div>
-            <div className="admin-order-customer">
-              <p><strong>{order.customer.fullName}</strong></p>
-              <p>📞 {order.customer.phone}</p>
-              <p>📍 {order.customer.address}</p>
-              {order.locationLink && (
-                <p>
-                  🗺️ Google Maps:{" "}
-                  <a href={order.locationLink} target="_blank" rel="noopener noreferrer">
-                    {order.locationLink}
-                  </a>
-                </p>
-              )}
-              <p>Payment: {order.paymentMethod === "cod" ? "Cash on Delivery" : "Online"}</p>
-            </div>
-            <ul className="admin-order-items">
-              {order.items.map((it, i) => (
-                <li key={i}>
-                  {it.name} – {it.variantLabel} × {it.qty} = ₹{formatINR(it.lineTotal)}
-                </li>
-              ))}
-            </ul>
-            <div className="admin-order-total">
-              एकूण: <strong>₹{formatINR(order.total)}</strong>
-            </div>
-          </div>
+          <OrderCard key={order.id} order={order} />
         ))}
       </div>
     </div>

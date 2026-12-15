@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { fetchOrders, type Order } from "@/lib/orders";
-import { formatINR } from "@/lib/utils";
+import OrderCard from "@/components/OrderCard";
 
 export default function AdminPage() {
   const router = useRouter();
@@ -49,98 +50,122 @@ export default function AdminPage() {
     }
   };
 
+  const handleLogout = () => {
+    try {
+      sessionStorage.removeItem("sss-admin-auth");
+    } catch {}
+    router.push("/");
+  };
+
   if (!authed) {
     return (
-      <div className="container" style={{ padding: "4rem 1rem", maxWidth: 420, margin: "0 auto" }}>
-        <h1>Admin Login</h1>
-        <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: "1rem", marginTop: "1.5rem" }}>
-          <input
-            type="password"
-            value={code}
-            onChange={(e) => setCode(e.target.value)}
-            placeholder="Access code"
-            autoFocus
-          />
-          {error && <p style={{ color: "crimson" }}>{error}</p>}
-          <button type="submit" className="btn btn-primary">Proceed</button>
-          <button type="button" className="btn btn-outline" onClick={() => router.push("/")}>
-            Back to site
-          </button>
-        </form>
+      <div className="admin-login-wrap">
+        <div className="admin-login-card">
+          <div className="admin-login-brand">
+            <Image
+              src="/images/logo-cow.png"
+              alt="श्री स्वामी समर्थ गौशाळा"
+              width={72}
+              height={54}
+              className="admin-login-logo"
+            />
+            <div>
+              <h1 className="admin-login-title">Admin Panel</h1>
+              <p className="admin-login-sub">श्री स्वामी समर्थ गौशाळा</p>
+            </div>
+          </div>
+          <form onSubmit={handleLogin} className="admin-login-form">
+            <label htmlFor="admin-code" className="admin-login-label">
+              Access code
+            </label>
+            <input
+              id="admin-code"
+              type="password"
+              value={code}
+              onChange={(e) => setCode(e.target.value)}
+              placeholder="कोड टाका"
+              autoFocus
+            />
+            {error && <p className="admin-login-error">{error}</p>}
+            <div className="admin-login-actions">
+              <button type="submit" className="btn btn-primary">
+                Proceed
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => router.push("/")}
+              >
+                मुख्यपृष्ठ
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="admin-layout">
-      <aside className="admin-sidebar">
-        <div className="admin-sidebar-brand">Admin Panel</div>
-        <button type="button" className="admin-sidebar-item is-active">Orders</button>
-        <button
-          type="button"
-          className="admin-sidebar-item"
-          onClick={() => {
-            try {
-              sessionStorage.removeItem("sss-admin-auth");
-            } catch {}
-            router.push("/");
-          }}
-        >
+    <div className="admin-shell">
+      <header className="admin-topbar">
+        <div className="admin-topbar-brand">
+          <Image
+            src="/images/logo-cow.png"
+            alt="श्री स्वामी समर्थ गौशाळा"
+            width={44}
+            height={33}
+            className="admin-topbar-logo"
+          />
+          <div>
+            <span className="admin-topbar-title">Admin Panel</span>
+            <span className="admin-topbar-sub">श्री स्वामी समर्थ गौशाळा</span>
+          </div>
+        </div>
+        <button type="button" className="btn btn-outline admin-logout-btn" onClick={handleLogout}>
           Logout
         </button>
-      </aside>
-      <main className="admin-main">
-        <div className="admin-main-head">
-          <h1>Orders</h1>
-          <button className="btn btn-outline" onClick={loadOrders} disabled={loading}>
-            {loading ? "Loading..." : "Refresh"}
+      </header>
+
+      <div className="admin-layout">
+        <aside className="admin-sidebar">
+          <div className="admin-sidebar-brand">पॅनेल</div>
+          <button type="button" className="admin-sidebar-item is-active">
+            📦 ऑर्डर
           </button>
-        </div>
-
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
-
-        {orders.length === 0 && !loading && (
-          <p>कोणतेही ऑर्डर नाहीत.</p>
-        )}
-
-        <div className="admin-orders">
-          {orders.map((order) => (
-            <div key={order.id} className="admin-order-card">
-              <div className="admin-order-head">
-                <strong>#{order.id}</strong>
-                <span className="admin-order-status">{order.status}</span>
-                <span className="admin-order-date">
-                  {order.createdAtMs
-                    ? new Date(order.createdAtMs).toLocaleString("en-IN")
-                    : ""}
-                </span>
-              </div>
-              <div className="admin-order-customer">
-                <p><strong>{order.customer.fullName}</strong></p>
-                <p>📞 {order.customer.phone}</p>
-                <p>📍 {order.customer.address}</p>
-                {order.locationLink && (
-                  <p>
-                    🗺️ Google Maps: <a href={order.locationLink} target="_blank" rel="noopener noreferrer">{order.locationLink}</a>
-                  </p>
-                )}
-                {order.userEmail && <p>✉️ {order.userEmail}</p>}
-                <p>Payment: {order.paymentMethod === "cod" ? "Cash on Delivery" : "Online"}</p>
-              </div>
-              <ul className="admin-order-items">
-                {order.items.map((it, i) => (
-                  <li key={i}>
-                    {it.name} – {it.variantLabel} × {it.qty} = ₹{formatINR(it.lineTotal)}
-                  </li>
-                ))}
-              </ul>
-              <div className="admin-order-total">
-                एकूण: <strong>₹{formatINR(order.total)}</strong>
-              </div>
+          <div className="admin-sidebar-stats">
+            <span className="admin-sidebar-stat-label">एकूण ऑर्डर</span>
+            <span className="admin-sidebar-stat-value">{orders.length}</span>
+          </div>
+        </aside>
+        <main className="admin-main">
+          <div className="admin-main-head">
+            <div>
+              <h1 className="admin-main-title">ऑर्डर</h1>
+              <p className="admin-main-sub">
+                वेबसाइटवरून आलेले सर्व ऑर्डर
+              </p>
             </div>
-          ))}
-        </div>
-      </main>
+            <button className="btn btn-outline" onClick={loadOrders} disabled={loading}>
+              {loading ? "Loading..." : "🔄 Refresh"}
+            </button>
+          </div>
+
+          {error && <p className="admin-error">{error}</p>}
+
+          {orders.length === 0 && !loading && (
+            <div className="admin-empty">
+              <span className="admin-empty-icon">📭</span>
+              <p>अजून कोणतेही ऑर्डर नाहीत.</p>
+            </div>
+          )}
+
+          <div className="admin-orders">
+            {orders.map((order) => (
+              <OrderCard key={order.id} order={order} admin />
+            ))}
+          </div>
+        </main>
+      </div>
     </div>
   );
 }
