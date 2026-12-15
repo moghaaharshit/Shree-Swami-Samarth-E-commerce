@@ -93,8 +93,8 @@ export default function Footer() {
                   type="button"
                   onClick={() => showGroup(`item:${product.slug}`, true)}
                 >
-                  {product.name}
-                  {product.line2 ? ` ${product.line2}` : ""}
+                  {product.name.mr}
+                  {product.line2 ? ` ${product.line2.mr}` : ""}
                 </button>
               </li>
             ))}

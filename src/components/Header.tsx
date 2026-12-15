@@ -364,8 +364,8 @@ export default function Header() {
                       type="button"
                       onClick={() => handleGroup(`item:${product.slug}`)}
                     >
-                      {product.name}
-                      {product.line2 ? ` ${product.line2}` : ""}
+                      {product.name.mr}
+                      {product.line2 ? ` ${product.line2.mr}` : ""}
                     </button>
                   </li>
                 ))}
@@ -418,7 +418,7 @@ export default function Header() {
                       type="button"
                       onClick={() => handleGroup(`item:${product.slug}`)}
                     >
-                      {product.name}
+                      {product.name.mr}
                     </button>
                   </li>
                 ))}
@@ -520,7 +520,7 @@ export default function Header() {
                     type="button"
                     onClick={() => handleMobileGroup(`item:${product.slug}`)}
                   >
-                    {product.name}
+                    {product.name.mr}
                   </button>
                 ))}
               </div>
@@ -548,7 +548,7 @@ export default function Header() {
                     type="button"
                     onClick={() => handleMobileGroup(`item:${product.slug}`)}
                   >
-                    {product.name}
+                    {product.name.mr}
                   </button>
                 ))}
               </div>

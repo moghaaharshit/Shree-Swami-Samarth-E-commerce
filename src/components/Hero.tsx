@@ -61,12 +61,12 @@ export default function Hero() {
                 className={`hero-slide${active ? " is-active" : ""}`}
                 aria-hidden={!active}
                 aria-roledescription="slide"
-                aria-label={`स्लाइड ${i + 1} / ${count}: ${slide.title}`}
+                aria-label={`स्लाइड ${i + 1} / ${count}: ${slide.title.mr}`}
               >
                 <div className="hero-media">
                   <Image
                     src={slide.image}
-                    alt={slide.imageAlt}
+                    alt={slide.imageAlt.mr}
                     fill
                     priority={i === 0}
                     loading={i === 0 ? "eager" : "lazy"}
@@ -76,13 +76,13 @@ export default function Hero() {
                 </div>
 
                 <div className="hero-content">
-                  <h2 className="hero-title">{slide.title}</h2>
-                  <p className="hero-subtitle">{slide.subtitle}</p>
+                  <h2 className="hero-title">{slide.title.mr}</h2>
+                  <p className="hero-subtitle">{slide.subtitle.mr}</p>
                   <p className="hero-badge">
-                    <span>{slide.badge[0]}</span>
-                    <span>{slide.badge[1]}</span>
+                    <span>{slide.badge.mr[0]}</span>
+                    <span>{slide.badge.mr[1]}</span>
                   </p>
-                  <p className="hero-footer">{slide.footer}</p>
+                  <p className="hero-footer">{slide.footer.mr}</p>
                 </div>
               </article>
             );
@@ -114,7 +114,7 @@ export default function Hero() {
                 type="button"
                 role="tab"
                 aria-selected={i === index}
-                aria-label={`स्लाइड ${i + 1}: ${slide.title}`}
+                aria-label={`स्लाइड ${i + 1}: ${slide.title.mr}`}
                 className={`hero-dot${i === index ? " is-active" : ""}`}
                 onClick={() => setIndex(i)}
               />

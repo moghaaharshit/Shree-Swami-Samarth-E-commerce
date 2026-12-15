@@ -26,11 +26,11 @@ function buildJsonLd() {
       item: {
         "@type": "Product",
         "@id": `${SITE_URL}/#product-${product.slug}`,
-        name: `${product.name}${product.line2 ? ` ${product.line2}` : ""}`,
-        description: product.description,
+        name: `${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""}`,
+        description: product.description.mr,
         image: `${SITE_URL}${product.image}`,
         sku: product.slug,
-        category: product.category,
+        category: product.groups.join(", "),
         brand: { "@type": "Brand", name: SITE.legalName },
         offers: {
           "@type": "AggregateOffer",
@@ -85,7 +85,7 @@ function buildJsonLd() {
             "@type": "Offer",
             itemOffered: {
               "@type": "Product",
-              name: product.name,
+              name: product.name.mr,
               url: `${SITE_URL}/#product-${product.slug}`,
             },
           })),

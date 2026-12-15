@@ -168,8 +168,8 @@ export default function Products() {
                     aria-pressed={liked}
                     aria-label={
                       liked
-                        ? `${product.name} आवडत्यांमधून काढा`
-                        : `${product.name} आवडत्यांमध्ये जोडा`
+                        ? `${product.name.mr} आवडत्यांमधून काढा`
+                        : `${product.name.mr} आवडत्यांमध्ये जोडा`
                     }
                   >
                     <HeartIcon filled={liked} />
@@ -178,7 +178,7 @@ export default function Products() {
                   <div className="product-image-wrap">
                     <Image
                       src={product.image}
-                      alt={product.imageAlt}
+                      alt={product.imageAlt.mr}
                       fill
                       sizes="(max-width: 600px) 86vw, (max-width: 1000px) 42vw, 280px"
                       className="product-img"
@@ -190,9 +190,9 @@ export default function Products() {
                       id={`product-title-${product.slug}`}
                       className="product-name"
                     >
-                      <span>{product.name}</span>
+                      <span>{product.name.mr}</span>
                       {product.line2 && (
-                        <span className="product-line2">{product.line2}</span>
+                        <span className="product-line2">{product.line2.mr}</span>
                       )}
                     </h3>
 
@@ -200,7 +200,7 @@ export default function Products() {
                       <span className="price-value">
                         ₹{formatINR(product.unitPrice)}
                       </span>{" "}
-                      <span className="price-unit">{product.unit}</span>
+                      <span className="price-unit">{product.unitKey === "kg" ? "प्रति किलो" : product.unitKey === "pair" ? "प्रति जोडी" : product.unitKey === "packet" ? "प्रति पॅकेट" : "प्रति नग"}</span>
                     </p>
 
                     <div className="product-controls">
@@ -208,7 +208,7 @@ export default function Products() {
                         htmlFor={`variant-${product.slug}`}
                         className="sr-only"
                       >
-                        {product.name} – पॅक निवडा
+                        {product.name.mr} – पॅक निवडा
                       </label>
                       <div className="select-wrap">
                         <select
@@ -222,8 +222,10 @@ export default function Products() {
                           }
                         >
                           {product.variants.map((variant, vIndex) => (
-                            <option key={variant.label} value={vIndex}>
-                              {variant.label}
+                            <option key={variant.id} value={vIndex}>
+                              {variant.weightGrams
+                                ? `${variant.weightGrams} ग्रॅम (₹${formatINR(variant.price)})`
+                                : `${variant.pieces ?? 1} पीस (₹${formatINR(variant.price)})`}
                             </option>
                           ))}
                         </select>

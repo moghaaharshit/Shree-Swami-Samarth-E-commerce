@@ -45,7 +45,7 @@ export default function CartDrawer() {
         "",
         ...cartDetails.map(
           ({ product, variant, line }) =>
-            `• ${product.name}${product.line2 ? ` ${product.line2}` : ""} – ${variant.label} × ${line.qty} = ₹${formatINR(variant.price * line.qty)}`,
+            `• ${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""} – ${variant.weightGrams ? `${variant.weightGrams} ग्रॅम` : `${variant.pieces ?? 1} पीस`} × ${line.qty} = ₹${formatINR(variant.price * line.qty)}`,
         ),
         "",
         `एकूण रक्कम: ₹${formatINR(cartTotal)}`,
@@ -105,12 +105,12 @@ export default function CartDrawer() {
                     </div>
                     <div className="cart-item-info">
                       <p className="cart-item-name">
-                        {product.name}
+                        {product.name.mr}
                         {product.line2 && (
-                          <span className="cart-item-line2">{product.line2}</span>
+                          <span className="cart-item-line2">{product.line2.mr}</span>
                         )}
                       </p>
-                      <p className="cart-item-variant">{variant.label}</p>
+                      <p className="cart-item-variant">{variant.weightGrams ? `${variant.weightGrams} ग्रॅम` : `${variant.pieces ?? 1} पीस`}</p>
                       <p className="cart-item-price">
                         ₹{formatINR(variant.price)} × {line.qty} ={" "}
                         <strong>₹{formatINR(variant.price * line.qty)}</strong>
@@ -119,12 +119,12 @@ export default function CartDrawer() {
                         <div
                           className="qty-control"
                           role="group"
-                          aria-label={`${product.name} नग संख्या`}
+                          aria-label={`${product.name.mr} नग संख्या`}
                         >
                           <button
                             type="button"
                             onClick={() => updateQty(line.id, -1)}
-                            aria-label={`${product.name} संख्या कमी करा`}
+                            aria-label={`${product.name.mr} संख्या कमी करा`}
                           >
                             <MinusIcon />
                           </button>
@@ -133,7 +133,7 @@ export default function CartDrawer() {
                             type="button"
                             onClick={() => updateQty(line.id, 1)}
                             disabled={line.qty >= 99}
-                            aria-label={`${product.name} संख्या वाढवा`}
+                            aria-label={`${product.name.mr} संख्या वाढवा`}
                           >
                             <PlusIcon />
                           </button>
@@ -142,7 +142,7 @@ export default function CartDrawer() {
                           type="button"
                           className="cart-remove"
                           onClick={() => removeFromCart(line.id)}
-                          aria-label={`${product.name} कार्टमधून काढा`}
+                          aria-label={`${product.name.mr} कार्टमधून काढा`}
                         >
                           <TrashIcon />
                         </button>

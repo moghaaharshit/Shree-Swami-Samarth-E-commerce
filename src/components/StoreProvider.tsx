@@ -75,10 +75,20 @@ const GROUP_LABELS: Record<string, string> = {
   gomay: "गोमय उत्पादने",
   ghee: "गायीचे तूप",
   puja: "धार्मिक साहित्य",
+  gowcha: "गोवऱ्या",
+  sheni: "शेणी",
+  chappal: "गोमय चप्पल",
 };
 
 function isGroupKey(value: string): value is GroupKey {
-  return value === "gomay" || value === "ghee" || value === "puja";
+  return (
+    value === "gomay" ||
+    value === "ghee" ||
+    value === "puja" ||
+    value === "gowcha" ||
+    value === "sheni" ||
+    value === "chappal"
+  );
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -206,7 +216,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return [...prev, { id, slug: product.slug, variantIndex: safeIndex, qty }];
       });
       setCartOpen(true);
-      showToast(`${product.name} कार्टमध्ये जोडले`);
+      showToast(`${product.name.mr} कार्टमध्ये जोडले`);
     },
     [showToast],
   );
@@ -239,8 +249,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setWishlist(exists ? wishlist.filter((s) => s !== slug) : [...wishlist, slug]);
       showToast(
         exists
-          ? `${product?.name ?? "उत्पादन"} आवडत्यांमधून काढले`
-          : `${product?.name ?? "उत्पादन"} आवडत्यांमध्ये जोडले`,
+          ? `${product?.name.mr ?? "उत्पादन"} आवडत्यांमधून काढले`
+          : `${product?.name.mr ?? "उत्पादन"} आवडत्यांमध्ये जोडले`,
       );
     },
     [showToast, wishlist],
@@ -354,12 +364,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (q) {
       list = list.filter((p) =>
         [
-          p.name,
-          p.line2 ?? "",
-          p.category,
-          p.description,
+          p.name.mr,
+          p.line2?.mr ?? "",
+          p.groups.join(" "),
+          p.description.mr,
           p.keywords.join(" "),
-          p.variants.map((v) => v.label).join(" "),
+          p.variants.map((v) => v.id).join(" "),
         ]
           .join(" ")
           .toLowerCase()
@@ -392,7 +402,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (wishlistOnly) return "तुमची आवडती उत्पादने";
     if (group.startsWith("item:")) {
       const product = PRODUCTS.find((p) => p.slug === group.slice(5));
-      return product?.name ?? "उत्पादने";
+      return product?.name.mr ?? "उत्पादने";
     }
     if (group !== "all") return GROUP_LABELS[group] ?? "उत्पादने";
     if (view === "all") return "सर्व उत्पादने";

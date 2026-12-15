@@ -29,20 +29,20 @@ export default function Categories() {
               data-reveal
               style={{ "--d": `${i * 70}ms` } as CSSProperties}
               onClick={() => showGroup(`item:${category.slug}`, true)}
-              aria-label={`${category.name} उत्पादने पहा`}
+              aria-label={`${category.name.mr} उत्पादने पहा`}
             >
               <span className="category-image">
                 <Image
                   src={category.image}
-                  alt={category.imageAlt}
+                  alt={category.imageAlt.mr}
                   fill
                   sizes="(max-width: 560px) 44vw, (max-width: 900px) 28vw, 180px"
                   className="category-img"
                 />
               </span>
-              <span className="category-name">{category.name}</span>
+              <span className="category-name">{category.name.mr}</span>
               {category.line2 && (
-                <span className="category-line2">{category.line2}</span>
+                <span className="category-line2">{category.line2.mr}</span>
               )}
             </button>
           ))}
