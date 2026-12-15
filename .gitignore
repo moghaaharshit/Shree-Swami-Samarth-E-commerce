@@ -26,5 +26,8 @@ next-env.d.ts
 
 # logs
 npm-debug.log*
+
+# next.js agent instructions (auto-generated)
+AGENTS.md
 yarn-debug.log*
 yarn-error.log*

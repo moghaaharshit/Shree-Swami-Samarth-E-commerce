@@ -1,0 +1,40 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { getProduct, PRODUCTS } from "@/data/site";
+import { SITE_URL } from "@/lib/constants";
+import ProductDetail from "@/components/ProductDetail";
+import { StoreProvider } from "@/components/StoreProvider";
+
+export function generateStaticParams() {
+  return PRODUCTS.map((p) => ({ slug: p.slug }));
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const { slug } = await params;
+  const product = getProduct(slug);
+  if (!product) return {};
+  return {
+    title: `${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""}`,
+    description: product.description.mr,
+    alternates: { canonical: `${SITE_URL}/products/${slug}` },
+  };
+}
+
+export default async function ProductPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const product = getProduct(slug);
+  if (!product) notFound();
+  return (
+    <StoreProvider>
+      <ProductDetail />
+    </StoreProvider>
+  );
+}

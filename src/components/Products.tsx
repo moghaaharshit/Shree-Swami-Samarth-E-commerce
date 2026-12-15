@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import {
   CartIcon,
@@ -175,25 +176,29 @@ export default function Products() {
                     <HeartIcon filled={liked} />
                   </button>
 
-                  <div className="product-image-wrap">
-                    <Image
-                      src={product.image}
-                      alt={product.imageAlt.mr}
-                      fill
-                      sizes="(max-width: 600px) 86vw, (max-width: 1000px) 42vw, 280px"
-                      className="product-img"
-                    />
-                  </div>
+                  <Link href={`/products/${product.slug}`} className="product-image-link">
+                    <div className="product-image-wrap">
+                      <Image
+                        src={product.image}
+                        alt={product.imageAlt.mr}
+                        fill
+                        sizes="(max-width: 600px) 86vw, (max-width: 1000px) 42vw, 280px"
+                        className="product-img"
+                      />
+                    </div>
+                  </Link>
 
                   <div className="product-body">
                     <h3
                       id={`product-title-${product.slug}`}
                       className="product-name"
                     >
-                      <span>{product.name.mr}</span>
-                      {product.line2 && (
-                        <span className="product-line2">{product.line2.mr}</span>
-                      )}
+                      <Link href={`/products/${product.slug}`}>
+                        <span>{product.name.mr}</span>
+                        {product.line2 && (
+                          <span className="product-line2">{product.line2.mr}</span>
+                        )}
+                      </Link>
                     </h3>
 
                     <p className="product-price">

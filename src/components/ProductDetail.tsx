@@ -1,0 +1,163 @@
+"use client";
+
+import Image from "next/image";
+import { useRouter, useParams } from "next/navigation";
+import { useState } from "react";
+import { getProduct } from "@/data/site";
+import { useStore } from "@/components/StoreProvider";
+import { formatINR } from "@/lib/utils";
+import {
+  CartIcon,
+  HeartIcon,
+  TruckIcon,
+  ShieldCheckIcon,
+} from "@/components/Icons";
+
+export default function ProductDetail() {
+  const params = useParams<{ slug: string }>();
+  const slug = params?.slug;
+  const product = slug ? getProduct(slug) : undefined;
+  const router = useRouter();
+  const { addToCart, toggleWishlist, wishlist, showToast } = useStore();
+  const [variantIndex, setVariantIndex] = useState(0);
+  const [qty, setQty] = useState(1);
+
+  if (!product) {
+    return (
+      <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
+        <h1>उत्पादन सापडले नाही</h1>
+        <button className="btn btn-primary" onClick={() => router.push("/")}>
+          मुख्यपृष्ठावर जा
+        </button>
+      </div>
+    );
+  }
+
+  const safeIndex =
+    variantIndex >= 0 && variantIndex < product.variants.length
+      ? variantIndex
+      : 0;
+  const variant = product.variants[safeIndex];
+  const liked = wishlist.includes(product.slug);
+
+  const handleAdd = () => {
+    addToCart(product, safeIndex, qty);
+  };
+
+  const handleBuyNow = () => {
+    addToCart(product, safeIndex, qty);
+    router.push("/checkout");
+  };
+
+  return (
+    <section className="product-detail-section">
+      <div className="container product-detail-grid">
+        <div className="product-detail-image-wrap">
+          <Image
+            src={product.image}
+            alt={product.imageAlt.mr}
+            fill
+            sizes="(max-width: 768px) 90vw, 480px"
+            className="product-detail-img"
+            priority
+          />
+        </div>
+        <div className="product-detail-info">
+          <h1 className="product-detail-name">
+            {product.name.mr}
+            {product.line2 && (
+              <span className="product-detail-line2"> {product.line2.mr}</span>
+            )}
+          </h1>
+          {product.madeToOrder && (
+            <p className="made-to-order-badge">ऑर्डरप्रमाणे तयार • बुकिंग आवश्यक</p>
+          )}
+          <p className="product-detail-desc">{product.description.mr}</p>
+          <p className="product-detail-long">{product.longDescription.mr}</p>
+
+          <p className="product-detail-price">
+            <span className="price-value">₹{formatINR(variant.price)}</span>
+            <span className="price-unit">
+              {variant.weightGrams
+                ? ` (${variant.weightGrams} ग्रॅम)`
+                : ` (${variant.pieces ?? 1} पीस)`}
+            </span>
+          </p>
+
+          <div className="product-detail-controls">
+            <label htmlFor="pd-variant">पॅक निवडा</label>
+            <div className="select-wrap">
+              <select
+                id="pd-variant"
+                value={safeIndex}
+                onChange={(e) => setVariantIndex(Number(e.target.value))}
+              >
+                {product.variants.map((v, i) => (
+                  <option key={v.id} value={i}>
+                    {v.weightGrams
+                      ? `${v.weightGrams} ग्रॅम (₹${formatINR(v.price)})`
+                      : `${v.pieces ?? 1} पीस (₹${formatINR(v.price)})`}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="qty-row">
+              <label htmlFor="pd-qty">संख्या</label>
+              <div className="qty-control">
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.max(1, q - 1))}
+                >
+                  -
+                </button>
+                <span>{qty}</span>
+                <button
+                  type="button"
+                  onClick={() => setQty((q) => Math.min(99, q + 1))}
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="product-detail-buttons">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={handleAdd}
+              >
+                <CartIcon />
+                <span>कार्टमध्ये जोडा</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-gold"
+                onClick={handleBuyNow}
+              >
+                <span>आता खरेदी करा</span>
+              </button>
+              <button
+                type="button"
+                className={`wish-btn${liked ? " is-active" : ""}`}
+                onClick={() => toggleWishlist(product.slug)}
+                aria-pressed={liked}
+              >
+                <HeartIcon filled={liked} />
+              </button>
+            </div>
+          </div>
+
+          <div className="product-detail-perks">
+            <p>
+              <TruckIcon /> संपूर्ण भारतात डिलिव्हरी
+            </p>
+            <p>
+              <ShieldCheckIcon /> 100% शुद्ध व नैसर्गिक उत्पादने
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}

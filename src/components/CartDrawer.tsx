@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import {
   CartIcon,
@@ -170,6 +171,10 @@ export default function CartDrawer() {
               <p className="cart-note">
                 ऑर्डरची पुष्टी व डिलिव्हरीची माहिती फोनवर कळवली जाईल.
               </p>
+              <Link href="/checkout" className="btn btn-primary cart-checkout" onClick={closeCart}>
+                <CartIcon />
+                <span>चेकआउट करा</span>
+              </Link>
               <a
                 className="btn btn-whatsapp cart-wa"
                 href={whatsappHref}

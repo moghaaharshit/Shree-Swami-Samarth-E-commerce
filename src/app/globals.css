@@ -3538,3 +3538,76 @@ ul {
     display: none;
   }
 }
+
+/* ---------- Product detail ---------- */
+.product-detail-section { padding: 2rem 0 4rem; }
+.product-detail-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; align-items: start; }
+@media (min-width: 900px) { .product-detail-grid { grid-template-columns: 1fr 1fr; gap: 3rem; } }
+.product-detail-image-wrap { position: relative; width: 100%; aspect-ratio: 4/3; border-radius: 18px; overflow: hidden; background: #f3efe6; box-shadow: 0 12px 30px rgba(0,0,0,0.08); }
+.product-detail-img { object-fit: cover; }
+.product-detail-name { font-family: "Rozha One", serif; font-size: 2rem; color: #6b1010; margin: 0 0 0.5rem; }
+.product-detail-line2 { font-size: 1.1rem; color: #8a6a2f; }
+.made-to-order-badge { display: inline-block; background: #f7e9c9; color: #6b1010; padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; margin: 0.5rem 0 1rem; }
+.product-detail-desc { font-size: 1.05rem; color: #444; margin: 0.5rem 0 0.75rem; }
+.product-detail-long { color: #555; line-height: 1.7; margin: 0 0 1.25rem; }
+.product-detail-price { font-size: 1.6rem; margin: 0.5rem 0 1.25rem; }
+.product-detail-price .price-value { color: #6b1010; font-weight: 700; }
+.product-detail-price .price-unit { color: #8a6a2f; font-size: 1rem; }
+.product-detail-controls { display: flex; flex-direction: column; gap: 1rem; }
+.product-detail-controls label { font-weight: 600; color: #3a2a1a; }
+.product-detail-controls .select-wrap { max-width: 320px; }
+.qty-row { display: flex; align-items: center; gap: 1rem; }
+.product-detail-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; margin-top: 0.5rem; }
+.btn-gold { background: linear-gradient(135deg,#c9a227,#8a6a2f); color: #fff; border: none; }
+.btn-gold:hover { filter: brightness(1.05); }
+.product-detail-perks { display: flex; gap: 1.5rem; margin-top: 1.5rem; color: #555; flex-wrap: wrap; }
+.product-image-link { display: block; }
+
+/* ---------- Checkout ---------- */
+.checkout-container { padding: 2rem 0 4rem; }
+.checkout-title { font-family: "Rozha One", serif; color: #6b1010; font-size: 2rem; margin-bottom: 1.5rem; }
+.checkout-grid { display: grid; grid-template-columns: 1fr; gap: 2rem; }
+@media (min-width: 900px) { .checkout-grid { grid-template-columns: 1.4fr 1fr; } }
+.checkout-form { background: #fff; padding: 1.5rem; border-radius: 16px; box-shadow: 0 8px 24px rgba(0,0,0,0.06); display: flex; flex-direction: column; gap: 1.25rem; }
+.form-field { display: flex; flex-direction: column; gap: 0.4rem; }
+.form-field label { font-weight: 600; color: #3a2a1a; display: flex; align-items: center; gap: 0.35rem; }
+.form-field input, .form-field textarea { padding: 0.7rem 0.9rem; border: 1px solid #d8c9a6; border-radius: 10px; font-size: 1rem; font-family: inherit; }
+.form-field textarea { resize: vertical; }
+.payment-options { display: flex; flex-direction: column; gap: 0.6rem; }
+.payment-option { display: flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1rem; border: 1px solid #d8c9a6; border-radius: 10px; cursor: pointer; }
+.payment-option.is-active { border-color: #6b1010; background: #fbf4e6; }
+.payment-option input { accent-color: #6b1010; }
+.btn-block { width: 100%; }
+.checkout-summary { background: #fbf4e6; padding: 1.5rem; border-radius: 16px; height: fit-content; }
+.checkout-summary h2 { font-family: "Rozha One", serif; color: #6b1010; margin: 0 0 1rem; }
+.checkout-items { list-style: none; padding: 0; margin: 0 0 1rem; display: flex; flex-direction: column; gap: 0.6rem; }
+.checkout-items li { display: flex; justify-content: space-between; gap: 1rem; font-size: 0.95rem; }
+.checkout-total { display: flex; justify-content: space-between; font-size: 1.2rem; padding-top: 0.75rem; border-top: 1px solid #d8c9a6; }
+.checkout-note { color: #666; font-size: 0.85rem; margin-top: 0.75rem; }
+
+/* ---------- Order success tick ---------- */
+.order-success-wrap { text-align: center; padding: 4rem 1rem; max-width: 520px; margin: 0 auto; }
+.success-tick { width: 110px; height: 110px; margin: 0 auto 1.5rem; }
+.success-tick-svg { width: 100%; height: 100%; }
+.success-tick-circle { stroke: #2e7d32; stroke-width: 2.5; stroke-dasharray: 166; stroke-dashoffset: 166; animation: tickCircle 0.6s ease-out forwards; }
+.success-tick-check { stroke: #2e7d32; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 48; stroke-dashoffset: 48; animation: tickCheck 0.4s 0.5s ease-out forwards; }
+@keyframes tickCircle { to { stroke-dashoffset: 0; } }
+@keyframes tickCheck { to { stroke-dashoffset: 0; } }
+.success-title { font-family: "Rozha One", serif; color: #2e7d32; font-size: 2rem; margin: 0 0 0.75rem; }
+.success-sub { color: #444; margin: 0 0 0.5rem; }
+
+/* ---------- Admin ---------- */
+.admin-modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.55); display: flex; align-items: center; justify-content: center; z-index: 1000; }
+.admin-modal { background: #fff; padding: 2rem; border-radius: 16px; width: 90%; max-width: 360px; display: flex; flex-direction: column; gap: 1rem; }
+.admin-modal h2 { margin: 0; color: #6b1010; font-family: "Rozha One", serif; }
+.admin-modal input { padding: 0.7rem 0.9rem; border: 1px solid #d8c9a6; border-radius: 10px; font-size: 1rem; }
+.admin-modal-actions { display: flex; gap: 0.75rem; }
+.admin-orders { display: flex; flex-direction: column; gap: 1.25rem; }
+.admin-order-card { background: #fff; border: 1px solid #e8ddc4; border-radius: 14px; padding: 1.25rem; box-shadow: 0 4px 14px rgba(0,0,0,0.05); }
+.admin-order-head { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin-bottom: 0.75rem; color: #3a2a1a; }
+.admin-order-status { background: #e8f5e9; color: #2e7d32; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.admin-order-date { color: #888; font-size: 0.85rem; margin-left: auto; }
+.admin-order-customer p { margin: 0.2rem 0; color: #444; }
+.admin-order-items { margin: 0.75rem 0; padding-left: 1.25rem; color: #555; }
+.admin-order-items li { margin: 0.25rem 0; }
+.admin-order-total { font-size: 1.1rem; color: #6b1010; }

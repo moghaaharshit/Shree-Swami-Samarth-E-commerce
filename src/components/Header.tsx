@@ -19,6 +19,7 @@ import {
 } from "@/components/Icons";
 import { useStore } from "@/components/StoreProvider";
 import { PRODUCTS, SITE } from "@/data/site";
+import { useRouter } from "next/navigation";
 import { scrollToId, scrollToTop } from "@/lib/utils";
 
 const GOMAY_LINKS = PRODUCTS.filter((p) => p.groups.includes("gomay"));
@@ -46,7 +47,11 @@ export default function Header() {
     showToast,
   } = useStore();
 
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [logoClicks, setLogoClicks] = useState(0);
+  const [adminOpen, setAdminOpen] = useState(false);
+  const [adminCode, setAdminCode] = useState("");
   const [dropdown, setDropdown] = useState<DropdownKey>(null);
   const [term, setTerm] = useState("");
   const [activeSection, setActiveSection] = useState("home");
@@ -213,7 +218,15 @@ export default function Header() {
             href="#home"
             onClick={(event) => {
               event.preventDefault();
-              goHome();
+              const next = logoClicks + 1;
+              setLogoClicks(next);
+              if (next >= 12) {
+                setLogoClicks(0);
+                setAdminOpen(true);
+                setAdminCode("");
+              } else {
+                goHome();
+              }
             }}
             aria-label="श्री स्वामी समर्थ गौशाळा – मुख्यपृष्ठ"
           >
@@ -577,6 +590,47 @@ export default function Header() {
                 }}
               >
                 <HeartIcon /> आवडते उत्पादन ({wishlist.length})
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {adminOpen && (
+        <div className="admin-modal-overlay" role="dialog" aria-modal="true">
+          <div className="admin-modal">
+            <h2>Admin Access</h2>
+            <p>Enter access code to continue.</p>
+            <input
+              type="password"
+              value={adminCode}
+              onChange={(e) => setAdminCode(e.target.value)}
+              placeholder="Code"
+              autoFocus
+            />
+            <div className="admin-modal-actions">
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  if (adminCode === "123") {
+                    try {
+                      sessionStorage.setItem("sss-admin-auth", "1");
+                    } catch {}
+                    setAdminOpen(false);
+                    router.push("/admin");
+                  } else {
+                    showToast("चुकीचा कोड");
+                  }
+                }}
+              >
+                Proceed
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setAdminOpen(false)}
+              >
+                Cancel
               </button>
             </div>
           </div>
