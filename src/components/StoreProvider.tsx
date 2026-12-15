@@ -99,7 +99,7 @@ function isGroupKey(value: string): value is GroupKey {
   );
 }
 
-export function StoreProvider({ children }: { children: ReactNode }) {
+export function StoreProvider({ children, initialView = "featured" }: { children: ReactNode; initialView?: ViewMode }) {
   const [cart, setCart] = useState<CartLine[]>([]);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -112,7 +112,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<GroupFilter>("all");
-  const [view, setView] = useState<ViewMode>("featured");
+  const [view, setView] = useState<ViewMode>(initialView);
   const [wishlistOnly, setWishlistOnly] = useState(false);
 
   // Load saved cart and wishlist from the browser.

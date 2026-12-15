@@ -20,7 +20,7 @@ function SearchInner() {
 
 export default function SearchPage() {
   return (
-    <StoreProvider>
+    <StoreProvider initialView="all">
       <Header />
       <SearchInner />
       <Footer />
