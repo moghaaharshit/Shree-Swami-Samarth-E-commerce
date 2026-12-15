@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { MenuIcon, CloseIcon } from "@/components/Icons";
 import { useRouter } from "next/navigation";
 import { fetchOrders, type Order } from "@/lib/orders";
 import OrderCard from "@/components/OrderCard";
@@ -9,6 +10,7 @@ import OrderCard from "@/components/OrderCard";
 export default function AdminPage() {
   const router = useRouter();
   const [authed, setAuthed] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   const [code, setCode] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
@@ -108,17 +110,28 @@ export default function AdminPage() {
   return (
     <div className="admin-shell">
       <header className="admin-topbar">
-        <div className="admin-topbar-brand">
-          <Image
-            src="/images/logo-cow.png"
-            alt="श्री स्वामी समर्थ गौशाळा"
-            width={44}
-            height={33}
-            className="admin-topbar-logo"
-          />
-          <div>
-            <span className="admin-topbar-title">Admin Panel</span>
-            <span className="admin-topbar-sub">श्री स्वामी समर्थ गौशाळा</span>
+        <div className="admin-topbar-left">
+          <button
+            type="button"
+            className="admin-hamburger"
+            aria-label="मेनू"
+            aria-expanded={sidebarOpen}
+            onClick={() => setSidebarOpen((o) => !o)}
+          >
+            {sidebarOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
+          <div className="admin-topbar-brand">
+            <Image
+              src="/images/logo-cow.png"
+              alt="श्री स्वामी समर्थ गौशाळा"
+              width={44}
+              height={33}
+              className="admin-topbar-logo"
+            />
+            <div>
+              <span className="admin-topbar-title">Admin Panel</span>
+              <span className="admin-topbar-sub">श्री स्वामी समर्थ गौशाळा</span>
+            </div>
           </div>
         </div>
         <button type="button" className="btn btn-outline admin-logout-btn" onClick={handleLogout}>
@@ -126,10 +139,18 @@ export default function AdminPage() {
         </button>
       </header>
 
+      {sidebarOpen && (
+        <div
+          className="admin-sidebar-backdrop"
+          onClick={() => setSidebarOpen(false)}
+          aria-hidden="true"
+        />
+      )}
+
       <div className="admin-layout">
-        <aside className="admin-sidebar">
+        <aside className={`admin-sidebar${sidebarOpen ? " is-open" : ""}`}>
           <div className="admin-sidebar-brand">पॅनेल</div>
-          <button type="button" className="admin-sidebar-item is-active">
+          <button type="button" className="admin-sidebar-item is-active" onClick={() => setSidebarOpen(false)}>
             📦 ऑर्डर
           </button>
           <div className="admin-sidebar-stats">

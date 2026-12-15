@@ -19,7 +19,7 @@ import {
 } from "@/components/Icons";
 import { useStore } from "@/components/StoreProvider";
 import { PRODUCTS, SITE } from "@/data/site";
-import { useRouter } from "next/navigation";
+import { useRouter, usePathname } from "next/navigation";
 import { scrollToId, scrollToTop } from "@/lib/utils";
 
 const GOMAY_LINKS = PRODUCTS.filter((p) => p.groups.includes("gomay"));
@@ -51,6 +51,7 @@ export default function Header() {
   } = useStore();
 
   const router = useRouter();
+  const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [logoClicks, setLogoClicks] = useState(0);
   const [adminOpen, setAdminOpen] = useState(false);
@@ -78,6 +79,23 @@ export default function Header() {
     }
     return () => observer.disconnect();
   }, []);
+
+  // After navigating back to home from another page, scroll to the pending target.
+  useEffect(() => {
+    if (pathname !== "/") return;
+    let target: string | null = null;
+    try {
+      target = sessionStorage.getItem("sss-scroll-target");
+      if (target) sessionStorage.removeItem("sss-scroll-target");
+    } catch {}
+    if (!target) return;
+    const run = () => {
+      if (target === "home") scrollToTop();
+      else scrollToId(target as string);
+    };
+    const t = window.setTimeout(run, 120);
+    return () => window.clearTimeout(t);
+  }, [pathname]);
 
   // Keep the search field in sync when filters are reset elsewhere.
   useEffect(() => {
@@ -142,6 +160,13 @@ export default function Header() {
   const goHome = () => {
     setMenuOpen(false);
     setDropdown(null);
+    if (pathname !== "/") {
+      try {
+        sessionStorage.setItem("sss-scroll-target", "home");
+      } catch {}
+      router.push("/");
+      return;
+    }
     if (window.scrollY < 40) scrollToTop();
     else scrollToId("home");
   };
@@ -149,6 +174,13 @@ export default function Header() {
   const goSection = (id: string) => {
     setMenuOpen(false);
     setDropdown(null);
+    if (pathname !== "/") {
+      try {
+        sessionStorage.setItem("sss-scroll-target", id);
+      } catch {}
+      router.push("/");
+      return;
+    }
     if (id === "home") {
       if (window.scrollY < 40) scrollToTop();
       else scrollToId("home");
@@ -157,6 +189,7 @@ export default function Header() {
     }
   };
 
+
   const handleSearch = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     submitSearch(term);
@@ -164,16 +197,40 @@ export default function Header() {
   };
 
   const handleGroup = (value: Parameters<typeof showGroup>[0]) => {
+    if (pathname !== "/") {
+      try {
+        sessionStorage.setItem("sss-scroll-target", "products");
+      } catch {}
+      router.push("/");
+      setDropdown(null);
+      return;
+    }
     showGroup(value, true);
     setDropdown(null);
   };
 
   const handleMobileGroup = (value: Parameters<typeof showGroup>[0]) => {
+    if (pathname !== "/") {
+      try {
+        sessionStorage.setItem("sss-scroll-target", "products");
+      } catch {}
+      router.push("/");
+      closeMenu();
+      return;
+    }
     showGroup(value, true);
     closeMenu();
   };
 
   const handleAll = () => {
+    if (pathname !== "/") {
+      try {
+        sessionStorage.setItem("sss-scroll-target", "products");
+      } catch {}
+      router.push("/");
+      setDropdown(null);
+      return;
+    }
     showAll(true);
     setDropdown(null);
   };

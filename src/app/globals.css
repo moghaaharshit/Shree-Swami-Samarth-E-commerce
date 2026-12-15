@@ -3811,6 +3811,9 @@ ul {
   background: var(--cream-100);
 }
 .admin-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 100;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -3822,6 +3825,10 @@ ul {
   color: #fff;
   flex-wrap: wrap;
 }
+.admin-topbar-left { display: flex; align-items: center; gap: 0.75rem; }
+.admin-hamburger { display: none; align-items: center; justify-content: center; width: 40px; height: 40px; border: 1px solid rgba(255,255,255,0.35); border-radius: 10px; background: rgba(255,255,255,0.08); color: #fff; cursor: pointer; font-size: 1.25rem; }
+.admin-hamburger:hover { background: rgba(255,255,255,0.18); }
+.admin-sidebar-backdrop { display: none; }
 .admin-topbar-brand { display: flex; align-items: center; gap: 0.75rem; }
 .admin-topbar-logo { width: 44px; height: auto; object-fit: contain; }
 .admin-topbar-title { display: block; font-family: var(--font-display); font-size: 1.25rem; color: #f4e4c1; line-height: 1.1; }
@@ -3907,9 +3914,29 @@ ul {
 .order-card-total { font-family: var(--font-display); font-size: 1.35rem; color: #6b1010; }
 .admin-orders { display: flex; flex-direction: column; gap: 1.25rem; }
 @media (max-width: 768px) {
+  .admin-hamburger { display: inline-flex; }
   .admin-layout { flex-direction: column; }
-  .admin-sidebar { width: 100%; flex-direction: row; flex-wrap: wrap; align-items: center; }
-  .admin-sidebar-stats { margin-top: 0; margin-left: auto; }
+  .admin-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    z-index: 200;
+    width: 260px;
+    max-width: 80vw;
+    transform: translateX(-100%);
+    transition: transform 0.25s ease;
+    box-shadow: 4px 0 24px rgba(0,0,0,0.25);
+  }
+  .admin-sidebar.is-open { transform: translateX(0); }
+  .admin-sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 150;
+  }
+  .admin-sidebar-stats { margin-top: auto; margin-left: 0; }
   .admin-topbar { padding: 0.75rem 1rem; }
   .admin-main { padding: 1.25rem 1rem; }
 }
