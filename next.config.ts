@@ -18,8 +18,7 @@ const nextConfig: NextConfig = {
             value: "strict-origin-when-cross-origin",
           },
           {
-            key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=()",
+            key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)",
           },
         ],
       },
