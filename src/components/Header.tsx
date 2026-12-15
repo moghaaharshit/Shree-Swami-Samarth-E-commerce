@@ -327,6 +327,10 @@ export default function Header() {
               name="q"
               value={term}
               onChange={(event) => setTerm(event.target.value)}
+              onFocus={() => {
+                if (pathname !== "/search") router.push("/search");
+              }}
+              autoFocus={pathname === "/search"}
               placeholder="उत्पादन शोधा... (उदा. गोव्च्या, गायीचे तूप...)"
               autoComplete="off"
             />
@@ -711,6 +715,79 @@ export default function Header() {
           </div>
         </div>
       )}
+      {/* Mobile bottom bar */}
+      <nav className="mobile-bottom-bar" aria-label="मोबाइल नेव्हिगेशन">
+        <button type="button" className="mbb-item" onClick={goHome} aria-label="होम">
+          <HomeIcon />
+          <span>होम</span>
+        </button>
+        <button type="button" className="mbb-item" onClick={openCart} aria-label="कार्ट">
+          <span className="mbb-glyph">
+            <CartIcon />
+            {cartCount > 0 && <span className="mbb-badge">{cartCount}</span>}
+          </span>
+          <span>कार्ट</span>
+        </button>
+        <button type="button" className="mbb-item" onClick={() => router.push("/orders")} aria-label="ऑर्डर">
+          <GridIcon />
+          <span>ऑर्डर</span>
+        </button>
+        {user ? (
+          <div className="profile-menu-wrap mbb-profile-wrap">
+            <button
+              type="button"
+              className="mbb-item"
+              onClick={() => setProfileOpen((o) => !o)}
+              aria-label="प्रोफाइल"
+            >
+              <span className="mbb-glyph">
+                {user.photoURL ? (
+                  <img src={user.photoURL} alt="" className="user-avatar" />
+                ) : (
+                  <UserIcon />
+                )}
+              </span>
+              <span>प्रोफाइल</span>
+            </button>
+            {profileOpen && (
+              <div className="profile-dropdown" role="menu">
+                <p className="profile-name">{user.displayName ?? user.email}</p>
+                <button
+                  type="button"
+                  className="profile-dropdown-item"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    router.push("/orders");
+                  }}
+                >
+                  माझे ऑर्डर
+                </button>
+                <button
+                  type="button"
+                  className="profile-dropdown-item"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    signOutUser().catch(() => {});
+                  }}
+                >
+                  साइन आउट
+                </button>
+              </div>
+            )}
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="mbb-item"
+            onClick={() => signInWithGoogle().catch(() => showToast("साइन इन अयशस्वी"))}
+            aria-label="साइन इन"
+          >
+            <UserIcon />
+            <span>प्रोफाइल</span>
+          </button>
+        )}
+      </nav>
+
       {adminOpen && (
         <div className="admin-modal-overlay" role="dialog" aria-modal="true">
           <div className="admin-modal">

@@ -555,6 +555,96 @@ ul {
 }
 
 /* --------------------------------------------------------------------------
+   Mobile bottom bar
+   -------------------------------------------------------------------------- */
+
+.mobile-bottom-bar {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .mobile-bottom-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 950;
+    display: flex;
+    align-items: stretch;
+    justify-content: space-around;
+    gap: 2px;
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+    background: linear-gradient(180deg, #fffaf0 0%, #f7ead1 100%);
+    border-top: 1.5px solid rgba(183, 122, 22, 0.4);
+    box-shadow: 0 -6px 18px rgba(55, 10, 5, 0.12);
+  }
+
+  .mbb-item {
+    flex: 1 1 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #5c3322;
+    position: relative;
+  }
+
+  .mbb-item svg {
+    font-size: 1.35rem;
+  }
+
+  .mbb-glyph {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+
+  .mbb-badge {
+    position: absolute;
+    top: -6px;
+    right: -9px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 3px;
+    border-radius: 999px;
+    display: grid;
+    place-items: center;
+    font-size: 0.62rem;
+    font-weight: 800;
+    color: #ffe9bd;
+    background: #7a1212;
+    border: 1.2px solid #fdf5e3;
+  }
+
+  .mbb-profile-wrap {
+    flex: 1 1 0;
+    position: relative;
+    display: flex;
+  }
+
+  .mbb-profile-wrap .profile-dropdown {
+    bottom: 100%;
+    top: auto;
+    left: 50%;
+    transform: translateX(-50%);
+    margin-bottom: 8px;
+  }
+
+  .mbb-profile-wrap .profile-dropdown.is-open {
+    transform: translateX(-50%);
+  }
+
+  body {
+    padding-bottom: 72px;
+  }
+}
+
+/* --------------------------------------------------------------------------
    Sticky navigation
    -------------------------------------------------------------------------- */
 
@@ -3253,8 +3343,8 @@ ul {
   .products-grid,
   .products-grid[data-count="2"],
   .products-grid[data-count="3"] {
-    grid-template-columns: minmax(0, 380px);
-    justify-content: center;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
     max-width: none;
   }
 

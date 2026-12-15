@@ -24,7 +24,7 @@ const CHIPS = [
 
 type ChipKey = (typeof CHIPS)[number]["key"];
 
-export default function Products() {
+export default function Products({ title = "लोकप्रिय उत्पादने" }: { title?: string }) {
   const {
     displayedProducts,
     activeFilterLabel,
@@ -74,7 +74,7 @@ export default function Products() {
           <div className="products-heading-row">
             <Wheat className="products-wheat products-wheat-left" />
             <SectionTitle id="products-title" className="products-title">
-              लोकप्रिय उत्पादने
+              {title}
             </SectionTitle>
             <Wheat className="products-wheat products-wheat-right" />
           </div>
