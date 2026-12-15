@@ -1,0 +1,30 @@
+{
+  "name": "shree-swami-samarth-gaushala",
+  "version": "1.0.0",
+  "description": "श्री स्वामी समर्थ गौशाळा – शुद्ध गोमय व गौउत्पादने (Next.js website)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/mukta": "^5.3.1",
+    "@fontsource/rozha-one": "^5.3.1",
+    "lenis": "^1.3.30",
+    "next": "^16.5.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "typescript": "^7.0.2"
+  },
+  "private": true
+}

@@ -1,0 +1,475 @@
+"use client";
+
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import { PRODUCTS, type GroupKey, type Product, type Variant } from "@/data/site";
+import { scrollToId } from "@/lib/utils";
+
+export type CartLine = {
+  id: string;
+  slug: string;
+  variantIndex: number;
+  qty: number;
+};
+
+export type CartDetail = {
+  line: CartLine;
+  product: Product;
+  variant: Variant;
+};
+
+export type GroupFilter = "all" | GroupKey | `item:${string}`;
+export type ViewMode = "featured" | "all";
+
+type Toast = { id: number; message: string };
+
+type StoreValue = {
+  cart: CartLine[];
+  cartDetails: CartDetail[];
+  cartCount: number;
+  cartTotal: number;
+  addToCart: (product: Product, variantIndex?: number, qty?: number) => void;
+  updateQty: (id: string, delta: number) => void;
+  removeFromCart: (id: string) => void;
+  clearCart: () => void;
+  cartOpen: boolean;
+  openCart: () => void;
+  closeCart: () => void;
+
+  wishlist: string[];
+  toggleWishlist: (slug: string) => void;
+
+  toast: Toast | null;
+  showToast: (message: string) => void;
+
+  query: string;
+  setQuery: (value: string) => void;
+  submitSearch: (value: string) => void;
+  group: GroupFilter;
+  view: ViewMode;
+  wishlistOnly: boolean;
+  displayedProducts: Product[];
+  activeFilterLabel: string;
+  isFiltered: boolean;
+  showGroup: (group: GroupFilter, scroll?: boolean) => void;
+  showAll: (scroll?: boolean) => void;
+  showFeatured: (scroll?: boolean) => void;
+  showWishlist: (scroll?: boolean) => void;
+  toggleWishlistView: () => void;
+  clearFilters: (scroll?: boolean) => void;
+};
+
+const STORAGE_KEY = "sss-gaushala-store-v1";
+
+const StoreContext = createContext<StoreValue | null>(null);
+
+const GROUP_LABELS: Record<string, string> = {
+  gomay: "गोमय उत्पादने",
+  ghee: "गायीचे तूप",
+  puja: "धार्मिक साहित्य",
+};
+
+function isGroupKey(value: string): value is GroupKey {
+  return value === "gomay" || value === "ghee" || value === "puja";
+}
+
+export function StoreProvider({ children }: { children: ReactNode }) {
+  const [cart, setCart] = useState<CartLine[]>([]);
+  const [wishlist, setWishlist] = useState<string[]>([]);
+  const [hydrated, setHydrated] = useState(false);
+  const [cartOpen, setCartOpen] = useState(false);
+  const [toast, setToast] = useState<Toast | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [query, setQuery] = useState("");
+  const [group, setGroup] = useState<GroupFilter>("all");
+  const [view, setView] = useState<ViewMode>("featured");
+  const [wishlistOnly, setWishlistOnly] = useState(false);
+
+  // Load saved cart and wishlist from the browser.
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { cart?: unknown; wishlist?: unknown };
+        if (Array.isArray(parsed.cart)) {
+          const valid: CartLine[] = [];
+          for (const item of parsed.cart as Partial<CartLine>[]) {
+            if (typeof item?.slug !== "string") continue;
+            const product = PRODUCTS.find((p) => p.slug === item.slug);
+            if (!product) continue;
+            const variantIndex =
+              typeof item.variantIndex === "number" &&
+              item.variantIndex >= 0 &&
+              item.variantIndex < product.variants.length
+                ? item.variantIndex
+                : 0;
+            const qty =
+              typeof item.qty === "number" && item.qty > 0
+                ? Math.min(99, Math.floor(item.qty))
+                : 1;
+            valid.push({
+              id: `${item.slug}__${variantIndex}`,
+              slug: item.slug,
+              variantIndex,
+              qty,
+            });
+          }
+          setCart(valid);
+        }
+        if (Array.isArray(parsed.wishlist)) {
+          setWishlist(
+            (parsed.wishlist as unknown[]).filter(
+              (s): s is string =>
+                typeof s === "string" && PRODUCTS.some((p) => p.slug === s),
+            ),
+          );
+        }
+      }
+    } catch {
+      // Ignore corrupted storage and start fresh.
+    }
+    setHydrated(true);
+  }, []);
+
+  // Save cart and wishlist.
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({ cart, wishlist }),
+      );
+    } catch {
+      // Storage can be unavailable in private mode; the store still works in memory.
+    }
+  }, [cart, wishlist, hydrated]);
+
+  // Clear a toast after a moment.
+  useEffect(() => {
+    if (!toast) return;
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 3400);
+    return () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    };
+  }, [toast]);
+
+  const showToast = useCallback((message: string) => {
+    setToast({ id: Date.now(), message });
+  }, []);
+
+  // Lock scrolling while the cart drawer is open.
+  useEffect(() => {
+    if (!cartOpen) return;
+    const lenis = (window as unknown as { __lenis?: { stop: () => void; start: () => void } }).__lenis;
+    document.documentElement.classList.add("cart-open");
+    lenis?.stop();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setCartOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.documentElement.classList.remove("cart-open");
+      lenis?.start();
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [cartOpen]);
+
+  const openCart = useCallback(() => setCartOpen(true), []);
+  const closeCart = useCallback(() => setCartOpen(false), []);
+
+  const addToCart = useCallback(
+    (product: Product, variantIndex = 0, qty = 1) => {
+      const safeIndex =
+        variantIndex >= 0 && variantIndex < product.variants.length
+          ? variantIndex
+          : 0;
+      const id = `${product.slug}__${safeIndex}`;
+      setCart((prev) => {
+        const existing = prev.find((line) => line.id === id);
+        if (existing) {
+          return prev.map((line) =>
+            line.id === id
+              ? { ...line, qty: Math.min(99, line.qty + qty) }
+              : line,
+          );
+        }
+        return [...prev, { id, slug: product.slug, variantIndex: safeIndex, qty }];
+      });
+      setCartOpen(true);
+      showToast(`${product.name} कार्टमध्ये जोडले`);
+    },
+    [showToast],
+  );
+
+  const updateQty = useCallback((id: string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((line) =>
+          line.id === id
+            ? { ...line, qty: Math.min(99, line.qty + delta) }
+            : line,
+        )
+        .filter((line) => line.qty > 0),
+    );
+  }, []);
+
+  const removeFromCart = useCallback((id: string) => {
+    setCart((prev) => prev.filter((line) => line.id !== id));
+  }, []);
+
+  const clearCart = useCallback(() => {
+    setCart([]);
+    showToast("कार्ट रिकामे केले");
+  }, [showToast]);
+
+  const toggleWishlist = useCallback(
+    (slug: string) => {
+      const exists = wishlist.includes(slug);
+      const product = PRODUCTS.find((p) => p.slug === slug);
+      setWishlist(exists ? wishlist.filter((s) => s !== slug) : [...wishlist, slug]);
+      showToast(
+        exists
+          ? `${product?.name ?? "उत्पादन"} आवडत्यांमधून काढले`
+          : `${product?.name ?? "उत्पादन"} आवडत्यांमध्ये जोडले`,
+      );
+    },
+    [showToast, wishlist],
+  );
+
+  const cartDetails = useMemo<CartDetail[]>(() => {
+    const details: CartDetail[] = [];
+    for (const line of cart) {
+      const product = PRODUCTS.find((p) => p.slug === line.slug);
+      if (!product) continue;
+      const variant = product.variants[line.variantIndex] ?? product.variants[0];
+      if (!variant) continue;
+      details.push({ line, product, variant });
+    }
+    return details;
+  }, [cart]);
+
+  const cartCount = useMemo(
+    () => cart.reduce((sum, line) => sum + line.qty, 0),
+    [cart],
+  );
+
+  const cartTotal = useMemo(
+    () =>
+      cartDetails.reduce(
+        (sum, item) => sum + item.variant.price * item.line.qty,
+        0,
+      ),
+    [cartDetails],
+  );
+
+  const showGroup = useCallback((nextGroup: GroupFilter, scroll = true) => {
+    if (nextGroup === "all") {
+      setView("all");
+      setGroup("all");
+    } else {
+      setView("all");
+      setGroup(nextGroup);
+    }
+    setQuery("");
+    setWishlistOnly(false);
+    if (scroll) setTimeout(() => scrollToId("products"), 30);
+  }, []);
+
+  const showAll = useCallback((scroll = true) => {
+    setView("all");
+    setGroup("all");
+    setQuery("");
+    setWishlistOnly(false);
+    if (scroll) setTimeout(() => scrollToId("products"), 30);
+  }, []);
+
+  const showFeatured = useCallback((scroll = false) => {
+    setView("featured");
+    setGroup("all");
+    setQuery("");
+    setWishlistOnly(false);
+    if (scroll) setTimeout(() => scrollToId("products"), 30);
+  }, []);
+
+  const showWishlist = useCallback((scroll = true) => {
+    setWishlistOnly(true);
+    setView("all");
+    setGroup("all");
+    setQuery("");
+    if (scroll) setTimeout(() => scrollToId("products"), 30);
+  }, []);
+
+  const toggleWishlistView = useCallback(() => {
+    if (wishlistOnly) {
+      setWishlistOnly(false);
+      setView("featured");
+      setGroup("all");
+      setQuery("");
+      return;
+    }
+    setWishlistOnly(true);
+    setView("all");
+    setGroup("all");
+    setQuery("");
+    setTimeout(() => scrollToId("products"), 30);
+  }, [wishlistOnly]);
+
+  const submitSearch = useCallback(
+    (value: string) => {
+      const trimmed = value.trim();
+      if (!trimmed) {
+        showAll(true);
+        return;
+      }
+      setQuery(trimmed);
+      setView("all");
+      setGroup("all");
+      setWishlistOnly(false);
+      setTimeout(() => scrollToId("products"), 30);
+    },
+    [showAll],
+  );
+
+  const clearFilters = useCallback((scroll = false) => {
+    setQuery("");
+    setView("featured");
+    setGroup("all");
+    setWishlistOnly(false);
+    if (scroll) setTimeout(() => scrollToId("products"), 30);
+  }, []);
+
+  const displayedProducts = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    let list = PRODUCTS;
+    if (q) {
+      list = list.filter((p) =>
+        [
+          p.name,
+          p.line2 ?? "",
+          p.category,
+          p.description,
+          p.keywords.join(" "),
+          p.variants.map((v) => v.label).join(" "),
+        ]
+          .join(" ")
+          .toLowerCase()
+          .includes(q),
+      );
+    } else if (wishlistOnly) {
+      list = list.filter((p) => wishlist.includes(p.slug));
+    } else if (group.startsWith("item:")) {
+      const slug = group.slice(5);
+      list = list.filter((p) => p.slug === slug);
+    } else if (group !== "all" && isGroupKey(group)) {
+      list = list.filter((p) => p.groups.includes(group));
+    } else if (view === "featured") {
+      list = list.filter((p) => p.featured);
+    }
+    return list;
+  }, [group, query, view, wishlist, wishlistOnly]);
+
+  const isFiltered = useMemo(
+    () =>
+      query.trim().length > 0 ||
+      wishlistOnly ||
+      group !== "all" ||
+      view === "all",
+    [group, query, view, wishlistOnly],
+  );
+
+  const activeFilterLabel = useMemo(() => {
+    if (query.trim()) return `“${query.trim()}” साठीची उत्पादने`;
+    if (wishlistOnly) return "तुमची आवडती उत्पादने";
+    if (group.startsWith("item:")) {
+      const product = PRODUCTS.find((p) => p.slug === group.slice(5));
+      return product?.name ?? "उत्पादने";
+    }
+    if (group !== "all") return GROUP_LABELS[group] ?? "उत्पादने";
+    if (view === "all") return "सर्व उत्पादने";
+    return "लोकप्रिय उत्पादने";
+  }, [group, query, view, wishlistOnly]);
+
+  const value = useMemo<StoreValue>(
+    () => ({
+      cart,
+      cartDetails,
+      cartCount,
+      cartTotal,
+      addToCart,
+      updateQty,
+      removeFromCart,
+      clearCart,
+      cartOpen,
+      openCart,
+      closeCart,
+      wishlist,
+      toggleWishlist,
+      toast,
+      showToast,
+      query,
+      setQuery,
+      submitSearch,
+      group,
+      view,
+      wishlistOnly,
+      displayedProducts,
+      activeFilterLabel,
+      isFiltered,
+      showGroup,
+      showAll,
+      showFeatured,
+      showWishlist,
+      toggleWishlistView,
+      clearFilters,
+    }),
+    [
+      cart,
+      cartDetails,
+      cartCount,
+      cartTotal,
+      addToCart,
+      updateQty,
+      removeFromCart,
+      clearCart,
+      cartOpen,
+      openCart,
+      closeCart,
+      wishlist,
+      toggleWishlist,
+      toast,
+      showToast,
+      query,
+      submitSearch,
+      group,
+      view,
+      wishlistOnly,
+      displayedProducts,
+      activeFilterLabel,
+      isFiltered,
+      showGroup,
+      showAll,
+      showFeatured,
+      showWishlist,
+      toggleWishlistView,
+      clearFilters,
+    ],
+  );
+
+  return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
+}
+
+export function useStore(): StoreValue {
+  const ctx = useContext(StoreContext);
+  if (!ctx) throw new Error("useStore must be used inside StoreProvider");
+  return ctx;
+}
