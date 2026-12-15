@@ -56,6 +56,7 @@ export default function Header() {
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminCode, setAdminCode] = useState("");
   const [dropdown, setDropdown] = useState<DropdownKey>(null);
+  const [profileOpen, setProfileOpen] = useState(false);
   const [term, setTerm] = useState("");
   const [activeSection, setActiveSection] = useState("home");
   const menuButtonRef = useRef<HTMLButtonElement>(null);
@@ -88,6 +89,7 @@ export default function Header() {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         setDropdown(null);
+        setProfileOpen(false);
         setMenuOpen(false);
       }
     };
@@ -105,6 +107,17 @@ export default function Header() {
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
   }, [dropdown]);
+
+  // Close the profile menu on an outside click.
+  useEffect(() => {
+    if (!profileOpen) return;
+    const onDown = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (!target?.closest(".profile-menu-wrap")) setProfileOpen(false);
+    };
+    document.addEventListener("pointerdown", onDown);
+    return () => document.removeEventListener("pointerdown", onDown);
+  }, [profileOpen]);
 
   // Lock the page and focus the close button while the mobile menu is open.
   useEffect(() => {
@@ -267,21 +280,50 @@ export default function Header() {
 
           <div className="header-actions">
             {user ? (
-              <button
-                type="button"
-                className="icon-action"
-                onClick={() => signOutUser().catch(() => {})}
-                aria-label="साइन आउट"
-              >
-                <span className="icon-action-glyph">
-                  {user.photoURL ? (
-                    <img src={user.photoURL} alt="" className="user-avatar" />
-                  ) : (
-                    <UserIcon />
-                  )}
-                </span>
-                <span className="icon-action-label">{user.displayName?.split(" ")[0] ?? "खाते"}</span>
-              </button>
+              <div className="profile-menu-wrap">
+                <button
+                  type="button"
+                  className="icon-action"
+                  onClick={() => setProfileOpen((o) => !o)}
+                  aria-expanded={profileOpen}
+                  aria-haspopup="true"
+                  aria-label="प्रोफाइल मेनू"
+                >
+                  <span className="icon-action-glyph">
+                    {user.photoURL ? (
+                      <img src={user.photoURL} alt="" className="user-avatar" />
+                    ) : (
+                      <UserIcon />
+                    )}
+                  </span>
+                  <span className="icon-action-label">{user.displayName?.split(" ")[0] ?? "खाते"}</span>
+                </button>
+                {profileOpen && (
+                  <div className="profile-dropdown" role="menu">
+                    <p className="profile-name">{user.displayName ?? user.email}</p>
+                    <button
+                      type="button"
+                      className="profile-dropdown-item"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        router.push("/orders");
+                      }}
+                    >
+                      माझे ऑर्डर
+                    </button>
+                    <button
+                      type="button"
+                      className="profile-dropdown-item"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        signOutUser().catch(() => {});
+                      }}
+                    >
+                      साइन आउट
+                    </button>
+                  </div>
+                )}
+              </div>
             ) : (
               <button
                 type="button"

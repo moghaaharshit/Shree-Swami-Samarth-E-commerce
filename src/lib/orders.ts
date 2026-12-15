@@ -5,6 +5,7 @@ import {
   orderBy,
   query,
   serverTimestamp,
+  where,
   type Timestamp,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
@@ -69,4 +70,18 @@ export async function fetchOrders(): Promise<Order[]> {
     const data = d.data() as Omit<Order, "id">;
     return { id: d.id, ...data };
   });
+}
+
+export async function fetchOrdersByUser(userId: string): Promise<Order[]> {
+  if (!userId) return [];
+  const q = query(
+    collection(db, ORDERS_COLLECTION),
+    where("userId", "==", userId),
+  );
+  const snap = await getDocs(q);
+  const list = snap.docs.map((d) => {
+    const data = d.data() as Omit<Order, "id">;
+    return { id: d.id, ...data };
+  });
+  return list.sort((a, b) => (b.createdAtMs ?? 0) - (a.createdAtMs ?? 0));
 }

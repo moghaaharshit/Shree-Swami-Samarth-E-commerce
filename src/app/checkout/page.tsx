@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { StoreProvider, useStore } from "@/components/StoreProvider";
+import Header from "@/components/Header";
+import Footer from "@/components/Footer";
 import { SITE } from "@/data/site";
 import { placeOrder, variantLabelFor } from "@/lib/orders";
 import { formatINR } from "@/lib/utils";
@@ -82,6 +84,7 @@ function CheckoutInner() {
         total: cartTotal,
         locationLink: locationLink || undefined,
         userId: user?.uid,
+        userEmail: user?.email ?? undefined,
       });
       setOrderId(id);
       clearCart();
@@ -263,7 +266,9 @@ function CheckoutInner() {
 export default function CheckoutPage() {
   return (
     <StoreProvider>
+      <Header />
       <CheckoutInner />
+      <Footer />
     </StoreProvider>
   );
 }

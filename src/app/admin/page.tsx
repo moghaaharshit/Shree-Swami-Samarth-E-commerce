@@ -72,69 +72,75 @@ export default function AdminPage() {
   }
 
   return (
-    <div className="container" style={{ padding: "2rem 1rem" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "1.5rem" }}>
-        <h1>Admin Panel – Orders</h1>
-        <div style={{ display: "flex", gap: "0.75rem" }}>
+    <div className="admin-layout">
+      <aside className="admin-sidebar">
+        <div className="admin-sidebar-brand">Admin Panel</div>
+        <button type="button" className="admin-sidebar-item is-active">Orders</button>
+        <button
+          type="button"
+          className="admin-sidebar-item"
+          onClick={() => {
+            try {
+              sessionStorage.removeItem("sss-admin-auth");
+            } catch {}
+            router.push("/");
+          }}
+        >
+          Logout
+        </button>
+      </aside>
+      <main className="admin-main">
+        <div className="admin-main-head">
+          <h1>Orders</h1>
           <button className="btn btn-outline" onClick={loadOrders} disabled={loading}>
             {loading ? "Loading..." : "Refresh"}
           </button>
-          <button
-            className="btn btn-outline"
-            onClick={() => {
-              try {
-                sessionStorage.removeItem("sss-admin-auth");
-              } catch {}
-              router.push("/");
-            }}
-          >
-            Logout
-          </button>
         </div>
-      </div>
 
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
+        {error && <p style={{ color: "crimson" }}>{error}</p>}
 
-      {orders.length === 0 && !loading && (
-        <p>कोणतेही ऑर्डर नाहीत.</p>
-      )}
+        {orders.length === 0 && !loading && (
+          <p>कोणतेही ऑर्डर नाहीत.</p>
+        )}
 
-      <div className="admin-orders">
-        {orders.map((order) => (
-          <div key={order.id} className="admin-order-card">
-            <div className="admin-order-head">
-              <strong>#{order.id}</strong>
-              <span className="admin-order-status">{order.status}</span>
-              <span className="admin-order-date">
-                {order.createdAtMs
-                  ? new Date(order.createdAtMs).toLocaleString("en-IN")
-                  : ""}
-              </span>
+        <div className="admin-orders">
+          {orders.map((order) => (
+            <div key={order.id} className="admin-order-card">
+              <div className="admin-order-head">
+                <strong>#{order.id}</strong>
+                <span className="admin-order-status">{order.status}</span>
+                <span className="admin-order-date">
+                  {order.createdAtMs
+                    ? new Date(order.createdAtMs).toLocaleString("en-IN")
+                    : ""}
+                </span>
+              </div>
+              <div className="admin-order-customer">
+                <p><strong>{order.customer.fullName}</strong></p>
+                <p>📞 {order.customer.phone}</p>
+                <p>📍 {order.customer.address}</p>
+                {order.locationLink && (
+                  <p>
+                    🗺️ Google Maps: <a href={order.locationLink} target="_blank" rel="noopener noreferrer">{order.locationLink}</a>
+                  </p>
+                )}
+                {order.userEmail && <p>✉️ {order.userEmail}</p>}
+                <p>Payment: {order.paymentMethod === "cod" ? "Cash on Delivery" : "Online"}</p>
+              </div>
+              <ul className="admin-order-items">
+                {order.items.map((it, i) => (
+                  <li key={i}>
+                    {it.name} – {it.variantLabel} × {it.qty} = ₹{formatINR(it.lineTotal)}
+                  </li>
+                ))}
+              </ul>
+              <div className="admin-order-total">
+                एकूण: <strong>₹{formatINR(order.total)}</strong>
+              </div>
             </div>
-            <div className="admin-order-customer">
-              <p><strong>{order.customer.fullName}</strong></p>
-              <p>📞 {order.customer.phone}</p>
-              <p>📍 {order.customer.address}</p>
-              {order.locationLink && (
-                <p>
-                  🗺️ Google Maps: <a href={order.locationLink} target="_blank" rel="noopener noreferrer">{order.locationLink}</a>
-                </p>
-              )}
-              <p>Payment: {order.paymentMethod === "cod" ? "Cash on Delivery" : "Online"}</p>
-            </div>
-            <ul className="admin-order-items">
-              {order.items.map((it, i) => (
-                <li key={i}>
-                  {it.name} – {it.variantLabel} × {it.qty} = ₹{formatINR(it.lineTotal)}
-                </li>
-              ))}
-            </ul>
-            <div className="admin-order-total">
-              एकूण: <strong>₹{formatINR(order.total)}</strong>
-            </div>
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      </main>
     </div>
   );
 }
