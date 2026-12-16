@@ -19,6 +19,9 @@ export default function AdminBanners() {
   const [editing, setEditing] = useState<StoredBanner | null>(null);
   const [imageUrl, setImageUrl] = useState("");
   const [text, setText] = useState("");
+  const [subtitle, setSubtitle] = useState("");
+  const [badge, setBadge] = useState("");
+  const [footer, setFooter] = useState("");
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -44,6 +47,9 @@ export default function AdminBanners() {
   const resetForm = () => {
     setImageUrl("");
     setText("");
+    setSubtitle("");
+    setBadge("");
+    setFooter("");
     setFormError("");
     setUploading(false);
     setSaving(false);
@@ -60,6 +66,9 @@ export default function AdminBanners() {
     setEditing(item);
     setImageUrl(item.image);
     setText(item.text);
+    setSubtitle(item.subtitle ?? "");
+    setBadge(item.badge ?? "");
+    setFooter(item.footer ?? "");
     setFormOpen(true);
   };
 
@@ -103,12 +112,18 @@ export default function AdminBanners() {
       return;
     }
     if (!text.trim()) {
-      setFormError("बॅनरचा मजकूर टाका");
+      setFormError("बॅनरचा मुख्य मजकूर टाका");
       return;
     }
     setSaving(true);
     try {
-      const payload = { image: imageUrl, text: text.trim() };
+      const payload = {
+        image: imageUrl,
+        text: text.trim(),
+        subtitle: subtitle.trim(),
+        badge: badge.trim(),
+        footer: footer.trim(),
+      };
       if (editing?.id) {
         await updateStoredBanner(editing.id, payload);
       } else {
@@ -175,6 +190,9 @@ export default function AdminBanners() {
             </div>
             <div className="admin-product-info">
               <p className="admin-banner-text">{item.text}</p>
+              {item.subtitle && (
+                <p className="admin-banner-sub">{item.subtitle}</p>
+              )}
             </div>
             <div className="admin-product-actions">
               <button
@@ -235,13 +253,47 @@ export default function AdminBanners() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="ab-text">Text Content</label>
+              <label htmlFor="ab-text">मुख्य मजकूर (मोठा मजकूर)</label>
               <textarea
                 id="ab-text"
                 rows={3}
                 value={text}
                 onChange={(e) => setText(e.target.value)}
-                placeholder="बॅनरवर दिसणारा मजकूर लिहा"
+                placeholder="उदा. श्री स्वामी समर्थ गौशाळा"
+              />
+              <p className="admin-product-hint">हा मजकूर बॅनरवर मोठ्या अक्षरांत दिसतो.</p>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ab-subtitle">उपशीर्षक (छोटा मजकूर)</label>
+              <input
+                id="ab-subtitle"
+                type="text"
+                value={subtitle}
+                onChange={(e) => setSubtitle(e.target.value)}
+                placeholder="उदा. शुद्ध गोमय उत्पादने, दरवाजापर्यंत डिलिव्हरी"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ab-badge">बॅज (वरचा छोटा मजकूर)</label>
+              <input
+                id="ab-badge"
+                type="text"
+                value={badge}
+                onChange={(e) => setBadge(e.target.value)}
+                placeholder="उदा. १००% शुद्ध"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ab-footer">तळटीप (खालचा छोटा मजकूर)</label>
+              <input
+                id="ab-footer"
+                type="text"
+                value={footer}
+                onChange={(e) => setFooter(e.target.value)}
+                placeholder="उदा. १ ऑक्टोबरपासून नवीन दर"
               />
             </div>
 

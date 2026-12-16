@@ -4301,3 +4301,4 @@ ul {
 .lang-btn:hover { background: #6b1010; color: #fff7e6; border-color: #6b1010; }
 .lang-caret { font-size: 0.7rem; }
 .lang-dropdown { z-index: 9999; }
+.admin-banner-sub { margin: 0.2rem 0 0; color: #6b5a45; font-size: 0.85rem; }

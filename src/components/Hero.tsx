@@ -85,7 +85,18 @@ export default function Hero() {
                     </div>
 
                     <div className="hero-content">
+                      {banner.badge && (
+                        <p className="hero-badge">
+                          <span>{banner.badge}</span>
+                        </p>
+                      )}
                       <p className="hero-banner-text">{banner.text}</p>
+                      {banner.subtitle && (
+                        <p className="hero-subtitle">{banner.subtitle}</p>
+                      )}
+                      {banner.footer && (
+                        <p className="hero-footer">{banner.footer}</p>
+                      )}
                     </div>
                   </article>
                 );
