@@ -15,8 +15,7 @@ import {
   WhatsAppIcon,
 } from "@/components/Icons";
 import { useStore } from "@/components/StoreProvider";
-import { SITE } from "@/data/site";
-import { formatINR, scrollToId } from "@/lib/utils";
+import { formatINR, scrollToId, variantText } from "@/lib/utils";
 
 export default function CartDrawer() {
   const {
@@ -28,6 +27,7 @@ export default function CartDrawer() {
     updateQty,
     removeFromCart,
     clearCart,
+    site,
   } = useStore();
   const closeRef = useRef<HTMLButtonElement>(null);
 
@@ -41,20 +41,20 @@ export default function CartDrawer() {
 
   const orderText = hasItems
     ? [
-        "नमस्कार श्री स्वामी समर्थ गौशाळा 🙏",
+        `नमस्कार ${site.name} 🙏`,
         "मला खालील उत्पादने ऑर्डर करायची आहेत:",
         "",
         ...cartDetails.map(
           ({ product, variant, line }) =>
-            `• ${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""} – ${variant.weightGrams ? `${variant.weightGrams} ग्रॅम` : `${variant.pieces ?? 1} पीस`} × ${line.qty} = ₹${formatINR(variant.price * line.qty)}`,
+            `• ${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""} – ${variantText(variant)} × ${line.qty} = ₹${formatINR(variant.price * line.qty)}`,
         ),
         "",
         `एकूण रक्कम: ₹${formatINR(cartTotal)}`,
         "कृपया ऑर्डरची पुष्टी करा.",
       ].join("\n")
-    : "नमस्कार, मला श्री स्वामी समर्थ गौशाळेच्या उत्पादनांबद्दल माहिती हवी आहे.";
+    : `नमस्कार, मला ${site.name} च्या उत्पादनांबद्दल माहिती हवी आहे.`;
 
-  const whatsappHref = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(orderText)}`;
+  const whatsappHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(orderText)}`;
 
   return (
     <div className={`cart-layer${cartOpen ? " is-open" : ""}`} aria-hidden={!cartOpen}>
@@ -111,7 +111,7 @@ export default function CartDrawer() {
                           <span className="cart-item-line2">{product.line2.mr}</span>
                         )}
                       </p>
-                      <p className="cart-item-variant">{variant.weightGrams ? `${variant.weightGrams} ग्रॅम` : `${variant.pieces ?? 1} पीस`}</p>
+                      <p className="cart-item-variant">{variantText(variant)}</p>
                       <p className="cart-item-price">
                         ₹{formatINR(variant.price)} × {line.qty} ={" "}
                         <strong>₹{formatINR(variant.price * line.qty)}</strong>
@@ -186,10 +186,10 @@ export default function CartDrawer() {
               </a>
               <a
                 className="btn btn-outline cart-call"
-                href={`tel:+91${SITE.phones[0]}`}
+                href={`tel:+91${site.phones[0] ?? ""}`}
               >
                 <PhoneIcon />
-                <span>{SITE.phones[0]} वर फोन करा</span>
+                <span>{site.phones[0] ?? ""} वर फोन करा</span>
               </a>
               <button type="button" className="cart-clear" onClick={clearCart}>
                 कार्ट रिकामे करा

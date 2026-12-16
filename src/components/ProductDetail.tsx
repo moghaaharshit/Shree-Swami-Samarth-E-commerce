@@ -4,9 +4,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
 import { useState } from "react";
-import { getProduct, PRODUCTS } from "@/data/site";
+import { getProduct } from "@/data/site";
 import { useStore } from "@/components/StoreProvider";
-import { formatINR } from "@/lib/utils";
+import { formatINR, variantText } from "@/lib/utils";
 import {
   CartIcon,
   HeartIcon,
@@ -17,11 +17,21 @@ import {
 export default function ProductDetail() {
   const params = useParams<{ slug: string }>();
   const slug = params?.slug;
-  const product = slug ? getProduct(slug) : undefined;
   const router = useRouter();
-  const { addToCart, toggleWishlist, wishlist, showToast } = useStore();
+  const { products, catalogReady, addToCart, toggleWishlist, wishlist } = useStore();
+  const product = slug
+    ? products.find((p) => p.slug === slug) ?? getProduct(slug)
+    : undefined;
   const [variantIndex, setVariantIndex] = useState(0);
   const [qty, setQty] = useState(1);
+
+  if (!product && !catalogReady) {
+    return (
+      <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
+        <p>लोड होत आहे...</p>
+      </div>
+    );
+  }
 
   if (!product) {
     return (
@@ -50,7 +60,7 @@ export default function ProductDetail() {
     router.push("/checkout");
   };
 
-  const related = PRODUCTS.filter(
+  const related = products.filter(
     (p) => p.slug !== product.slug && p.groups.some((g) => product.groups.includes(g)),
   ).slice(0, 4);
 
@@ -83,11 +93,7 @@ export default function ProductDetail() {
 
           <p className="product-detail-price">
             <span className="price-value">₹{formatINR(variant.price)}</span>
-            <span className="price-unit">
-              {variant.weightGrams
-                ? ` (${variant.weightGrams} ग्रॅम)`
-                : ` (${variant.pieces ?? 1} पीस)`}
-            </span>
+            <span className="price-unit"> ({variantText(variant)})</span>
           </p>
 
           <div className="product-detail-controls">
@@ -100,9 +106,7 @@ export default function ProductDetail() {
               >
                 {product.variants.map((v, i) => (
                   <option key={v.id} value={i}>
-                    {v.weightGrams
-                      ? `${v.weightGrams} ग्रॅम (₹${formatINR(v.price)})`
-                      : `${v.pieces ?? 1} पीस (₹${formatINR(v.price)})`}
+                    {variantText(v)} (₹{formatINR(v.price)})
                   </option>
                 ))}
               </select>

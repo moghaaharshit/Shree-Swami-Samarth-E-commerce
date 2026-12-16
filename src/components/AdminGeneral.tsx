@@ -1,0 +1,229 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  DEFAULT_SETTINGS,
+  fetchSiteSettings,
+  saveSiteSettings,
+  type SiteSettings,
+} from "@/lib/settings";
+
+type GeneralForm = {
+  name: string;
+  nameEn: string;
+  tagline: string;
+  description: string;
+  phones: string;
+  whatsapp: string;
+  email: string;
+  address: string;
+  mapsUrl: string;
+};
+
+const toForm = (s: SiteSettings): GeneralForm => ({
+  name: s.name,
+  nameEn: s.nameEn,
+  tagline: s.tagline,
+  description: s.description,
+  phones: s.phones.join(", "),
+  whatsapp: s.whatsapp,
+  email: s.email,
+  address: s.addressLines.join("\n"),
+  mapsUrl: s.mapsUrl,
+});
+
+const fromForm = (f: GeneralForm): SiteSettings => ({
+  name: f.name.trim(),
+  nameEn: f.nameEn.trim(),
+  tagline: f.tagline.trim(),
+  description: f.description.trim(),
+  phones: f.phones
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean),
+  whatsapp: f.whatsapp.trim(),
+  email: f.email.trim(),
+  addressLines: f.address
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean),
+  mapsUrl: f.mapsUrl.trim(),
+});
+
+export default function AdminGeneral({
+  onSaved,
+}: {
+  onSaved?: (site: SiteSettings) => void;
+}) {
+  const [form, setForm] = useState<GeneralForm>(toForm(DEFAULT_SETTINGS));
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const [success, setSuccess] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteSettings()
+      .then((s) => {
+        if (active) setForm(toForm(s));
+      })
+      .catch((err) => {
+        console.error(err);
+        if (active) setError("माहिती लोड झाली नाही");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const update = (field: keyof GeneralForm, value: string) => {
+    setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setError("");
+    setSuccess("");
+    if (!form.name.trim()) {
+      setError("वेबसाइटचे नाव टाका");
+      return;
+    }
+    setSaving(true);
+    try {
+      const next = fromForm(form);
+      await saveSiteSettings(next);
+      setSuccess("माहिती सेव्ह झाली");
+      onSaved?.(next);
+    } catch (err) {
+      console.error(err);
+      setError("माहिती सेव्ह झाली नाही, पुन्हा प्रयत्न करा");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <>
+      <div className="admin-main-head">
+        <div>
+          <h1 className="admin-main-title">General</h1>
+          <p className="admin-main-sub">
+            वेबसाइटचे नाव आणि संपर्क माहिती बदला
+          </p>
+        </div>
+      </div>
+
+      {loading ? (
+        <p>लोड होत आहे...</p>
+      ) : (
+        <form className="admin-general-form" onSubmit={handleSubmit}>
+          <div className="form-field">
+            <label htmlFor="ag-name">Website Name</label>
+            <input
+              id="ag-name"
+              type="text"
+              value={form.name}
+              onChange={(e) => update("name", e.target.value)}
+              placeholder="उदा. श्री स्वामी समर्थ गौशाळा"
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="ag-name-en">Website Name (English)</label>
+            <input
+              id="ag-name-en"
+              type="text"
+              value={form.nameEn}
+              onChange={(e) => update("nameEn", e.target.value)}
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="ag-tagline">Tagline</label>
+            <input
+              id="ag-tagline"
+              type="text"
+              value={form.tagline}
+              onChange={(e) => update("tagline", e.target.value)}
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="ag-desc">Description</label>
+            <textarea
+              id="ag-desc"
+              rows={3}
+              value={form.description}
+              onChange={(e) => update("description", e.target.value)}
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="ag-phones">Phone Numbers (comma से अलग)</label>
+            <input
+              id="ag-phones"
+              type="text"
+              value={form.phones}
+              onChange={(e) => update("phones", e.target.value)}
+              placeholder="9518728249, 7448283095"
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="ag-whatsapp">WhatsApp Number (देश कोड सह)</label>
+            <input
+              id="ag-whatsapp"
+              type="text"
+              value={form.whatsapp}
+              onChange={(e) => update("whatsapp", e.target.value)}
+              placeholder="919518728249"
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="ag-email">Email</label>
+            <input
+              id="ag-email"
+              type="email"
+              value={form.email}
+              onChange={(e) => update("email", e.target.value)}
+              placeholder="info@example.com"
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="ag-address">Address (प्रत्येक ओळीवर एक)</label>
+            <textarea
+              id="ag-address"
+              rows={3}
+              value={form.address}
+              onChange={(e) => update("address", e.target.value)}
+            />
+          </div>
+
+          <div className="form-field">
+            <label htmlFor="ag-maps">Google Maps Link</label>
+            <input
+              id="ag-maps"
+              type="url"
+              value={form.mapsUrl}
+              onChange={(e) => update("mapsUrl", e.target.value)}
+            />
+          </div>
+
+          {error && <p className="admin-login-error">{error}</p>}
+          {success && <p className="admin-success">{success}</p>}
+
+          <div className="admin-modal-actions">
+            <button type="submit" className="btn btn-primary" disabled={saving}>
+              {saving ? "सेव्ह होत आहे..." : "Save Changes"}
+            </button>
+          </div>
+        </form>
+      )}
+    </>
+  );
+}

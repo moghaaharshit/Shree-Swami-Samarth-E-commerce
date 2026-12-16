@@ -4,22 +4,48 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import { MenuIcon, CloseIcon } from "@/components/Icons";
 import { useRouter } from "next/navigation";
-import { fetchOrders, type Order } from "@/lib/orders";
+import {
+  fetchOrders,
+  updateOrderStatus,
+  type Order,
+  type OrderStatus,
+} from "@/lib/orders";
+import { DEFAULT_SETTINGS, fetchSiteSettings } from "@/lib/settings";
 import OrderCard from "@/components/OrderCard";
+import AdminProducts from "@/components/AdminProducts";
+import AdminCategories from "@/components/AdminCategories";
+import AdminGeneral from "@/components/AdminGeneral";
+
+type AdminView = "orders" | "products" | "categories" | "general";
 
 export default function AdminPage() {
   const router = useRouter();
   const [authed, setAuthed] = useState(false);
+  const [view, setView] = useState<AdminView>("orders");
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [code, setCode] = useState("");
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [siteName, setSiteName] = useState(DEFAULT_SETTINGS.name);
+  const [updatingId, setUpdatingId] = useState("");
 
   useEffect(() => {
     try {
       if (sessionStorage.getItem("sss-admin-auth") === "1") setAuthed(true);
     } catch {}
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    fetchSiteSettings()
+      .then((s) => {
+        if (active) setSiteName(s.name);
+      })
+      .catch((err) => console.error(err));
+    return () => {
+      active = false;
+    };
   }, []);
 
   const loadOrders = async () => {
@@ -59,6 +85,27 @@ export default function AdminPage() {
     router.push("/");
   };
 
+  const handleStatusChange = async (order: Order, status: OrderStatus) => {
+    if (!order.id) return;
+    setError("");
+    setUpdatingId(order.id);
+    try {
+      await updateOrderStatus(order.id, status);
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.id === order.id
+            ? { ...o, status, statusUpdatedAtMs: Date.now() }
+            : o,
+        ),
+      );
+    } catch (err) {
+      console.error(err);
+      setError("ऑर्डर स्टेटस अपडेट झाला नाही");
+    } finally {
+      setUpdatingId("");
+    }
+  };
+
   if (!authed) {
     return (
       <div className="admin-login-wrap">
@@ -66,14 +113,14 @@ export default function AdminPage() {
           <div className="admin-login-brand">
             <Image
               src="/images/logo-cow.png"
-              alt="श्री स्वामी समर्थ गौशाळा"
+              alt={siteName}
               width={72}
               height={54}
               className="admin-login-logo"
             />
             <div>
               <h1 className="admin-login-title">Admin Panel</h1>
-              <p className="admin-login-sub">श्री स्वामी समर्थ गौशाळा</p>
+              <p className="admin-login-sub">{siteName}</p>
             </div>
           </div>
           <form onSubmit={handleLogin} className="admin-login-form">
@@ -123,14 +170,14 @@ export default function AdminPage() {
           <div className="admin-topbar-brand">
             <Image
               src="/images/logo-cow.png"
-              alt="श्री स्वामी समर्थ गौशाळा"
+              alt={siteName}
               width={44}
               height={33}
               className="admin-topbar-logo"
             />
             <div>
               <span className="admin-topbar-title">Admin Panel</span>
-              <span className="admin-topbar-sub">श्री स्वामी समर्थ गौशाळा</span>
+              <span className="admin-topbar-sub">{siteName}</span>
             </div>
           </div>
         </div>
@@ -150,8 +197,45 @@ export default function AdminPage() {
       <div className="admin-layout">
         <aside className={`admin-sidebar${sidebarOpen ? " is-open" : ""}`}>
           <div className="admin-sidebar-brand">पॅनेल</div>
-          <button type="button" className="admin-sidebar-item is-active" onClick={() => setSidebarOpen(false)}>
+          <button
+            type="button"
+            className={`admin-sidebar-item${view === "orders" ? " is-active" : ""}`}
+            onClick={() => {
+              setView("orders");
+              setSidebarOpen(false);
+            }}
+          >
             📦 ऑर्डर
+          </button>
+          <button
+            type="button"
+            className={`admin-sidebar-item${view === "products" ? " is-active" : ""}`}
+            onClick={() => {
+              setView("products");
+              setSidebarOpen(false);
+            }}
+          >
+            🛍️ उत्पादने
+          </button>
+          <button
+            type="button"
+            className={`admin-sidebar-item${view === "categories" ? " is-active" : ""}`}
+            onClick={() => {
+              setView("categories");
+              setSidebarOpen(false);
+            }}
+          >
+            🗂️ श्रेणी
+          </button>
+          <button
+            type="button"
+            className={`admin-sidebar-item${view === "general" ? " is-active" : ""}`}
+            onClick={() => {
+              setView("general");
+              setSidebarOpen(false);
+            }}
+          >
+            ⚙️ General
           </button>
           <div className="admin-sidebar-stats">
             <span className="admin-sidebar-stat-label">एकूण ऑर्डर</span>
@@ -159,32 +243,48 @@ export default function AdminPage() {
           </div>
         </aside>
         <main className="admin-main">
-          <div className="admin-main-head">
-            <div>
-              <h1 className="admin-main-title">ऑर्डर</h1>
-              <p className="admin-main-sub">
-                वेबसाइटवरून आलेले सर्व ऑर्डर
-              </p>
-            </div>
-            <button className="btn btn-outline" onClick={loadOrders} disabled={loading}>
-              {loading ? "Loading..." : "🔄 Refresh"}
-            </button>
-          </div>
+          {view === "products" ? (
+            <AdminProducts />
+          ) : view === "categories" ? (
+            <AdminCategories />
+          ) : view === "general" ? (
+            <AdminGeneral onSaved={(s) => setSiteName(s.name)} />
+          ) : (
+            <>
+              <div className="admin-main-head">
+                <div>
+                  <h1 className="admin-main-title">ऑर्डर</h1>
+                  <p className="admin-main-sub">
+                    वेबसाइटवरून आलेले सर्व ऑर्डर
+                  </p>
+                </div>
+                <button className="btn btn-outline" onClick={loadOrders} disabled={loading}>
+                  {loading ? "Loading..." : "🔄 Refresh"}
+                </button>
+              </div>
 
-          {error && <p className="admin-error">{error}</p>}
+              {error && <p className="admin-error">{error}</p>}
 
-          {orders.length === 0 && !loading && (
-            <div className="admin-empty">
-              <span className="admin-empty-icon">📭</span>
-              <p>अजून कोणतेही ऑर्डर नाहीत.</p>
-            </div>
+              {orders.length === 0 && !loading && (
+                <div className="admin-empty">
+                  <span className="admin-empty-icon">📭</span>
+                  <p>अजून कोणतेही ऑर्डर नाहीत.</p>
+                </div>
+              )}
+
+              <div className="admin-orders">
+                {orders.map((order) => (
+                  <OrderCard
+                    key={order.id}
+                    order={order}
+                    admin
+                    onStatusChange={handleStatusChange}
+                    updating={updatingId === order.id}
+                  />
+                ))}
+              </div>
+            </>
           )}
-
-          <div className="admin-orders">
-            {orders.map((order) => (
-              <OrderCard key={order.id} order={order} admin />
-            ))}
-          </div>
         </main>
       </div>
     </div>

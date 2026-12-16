@@ -1,13 +1,71 @@
 "use client";
 
 import Image from "next/image";
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { SectionTitle } from "@/components/Ornaments";
 import { useStore } from "@/components/StoreProvider";
 import { CATEGORIES } from "@/data/site";
 
 export default function Categories() {
-  const { showGroup } = useStore();
+  const { showGroup, customCategories } = useStore();
+  const scrollerRef = useRef<HTMLDivElement>(null);
+  const drag = useRef({ active: false, startX: 0, startScroll: 0, moved: false, pointerId: -1 });
+
+  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    // Touch devices use native horizontal swipe scrolling.
+    if (event.pointerType === "touch") return;
+    if (event.button !== 0) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    drag.current = {
+      active: true,
+      startX: event.clientX,
+      startScroll: el.scrollLeft,
+      moved: false,
+      pointerId: event.pointerId,
+    };
+  };
+
+  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag.current.active) return;
+    const el = scrollerRef.current;
+    if (!el) return;
+    const dx = event.clientX - drag.current.startX;
+    if (!drag.current.moved && Math.abs(dx) > 6) {
+      drag.current.moved = true;
+      // Capture the pointer only after a real drag so normal clicks on cards still fire.
+      el.setPointerCapture(event.pointerId);
+      el.classList.add("is-dragging");
+    }
+    if (drag.current.moved) {
+      el.scrollLeft = drag.current.startScroll - dx;
+    }
+  };
+
+  const endDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!drag.current.active) return;
+    const el = scrollerRef.current;
+    drag.current.active = false;
+    if (el) {
+      el.classList.remove("is-dragging");
+      if (el.hasPointerCapture(event.pointerId)) {
+        el.releasePointerCapture(event.pointerId);
+      }
+    }
+    if (drag.current.moved) {
+      // Reset after the click event of this pointer sequence has been handled.
+      window.setTimeout(() => {
+        drag.current.moved = false;
+      }, 80);
+    }
+  };
+
+  const onClickCapture = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (drag.current.moved) {
+      event.preventDefault();
+      event.stopPropagation();
+    }
+  };
 
   return (
     <section
@@ -20,7 +78,15 @@ export default function Categories() {
           <SectionTitle id="categories-title">उत्पादनांच्या श्रेणी</SectionTitle>
         </div>
 
-        <div className="categories-grid">
+        <div
+          ref={scrollerRef}
+          className="categories-grid"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+          onClickCapture={onClickCapture}
+        >
           {CATEGORIES.map((category, i) => (
             <button
               key={category.slug}
@@ -28,7 +94,7 @@ export default function Categories() {
               className="category-card"
               data-reveal
               style={{ "--d": `${i * 70}ms` } as CSSProperties}
-              onClick={() => showGroup(`item:${category.slug}`, true)}
+              onClick={() => showGroup(category.filter, true)}
               aria-label={`${category.name.mr} उत्पादने पहा`}
             >
               <span className="category-image">
@@ -38,12 +104,36 @@ export default function Categories() {
                   fill
                   sizes="(max-width: 560px) 44vw, (max-width: 900px) 28vw, 180px"
                   className="category-img"
+                  draggable={false}
                 />
               </span>
               <span className="category-name">{category.name.mr}</span>
               {category.line2 && (
                 <span className="category-line2">{category.line2.mr}</span>
               )}
+            </button>
+          ))}
+
+          {customCategories.map((category, i) => (
+            <button
+              key={category.id ?? category.slug}
+              type="button"
+              className="category-card"
+              data-reveal
+              style={{ "--d": `${(CATEGORIES.length + i) * 70}ms` } as CSSProperties}
+              onClick={() => showGroup(`cat:${category.slug}`, true)}
+              aria-label={`${category.name} उत्पादने पहा`}
+            >
+              <span className="category-image">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={category.image}
+                  alt={category.name}
+                  className="category-img category-custom-img"
+                  draggable={false}
+                />
+              </span>
+              <span className="category-name">{category.name}</span>
             </button>
           ))}
         </div>

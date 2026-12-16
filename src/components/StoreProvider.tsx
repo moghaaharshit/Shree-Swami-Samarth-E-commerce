@@ -12,6 +12,13 @@ import {
 } from "react";
 import { PRODUCTS, type GroupKey, type Product, type Variant } from "@/data/site";
 import { scrollToId } from "@/lib/utils";
+import { fetchStoredProducts, storedToProduct } from "@/lib/products";
+import { fetchStoredCategories, type StoredCategory } from "@/lib/categories";
+import {
+  DEFAULT_SETTINGS,
+  fetchSiteSettings,
+  type SiteSettings,
+} from "@/lib/settings";
 import { subscribeAuth, signInWithGoogle as firebaseSignIn, signOutUser as firebaseSignOut, type AuthUser } from "@/lib/auth";
 
 export type CartLine = {
@@ -27,7 +34,7 @@ export type CartDetail = {
   variant: Variant;
 };
 
-export type GroupFilter = "all" | GroupKey | `item:${string}`;
+export type GroupFilter = "all" | GroupKey | `item:${string}` | `cat:${string}`;
 export type ViewMode = "featured" | "all";
 
 type Toast = { id: number; message: string };
@@ -64,6 +71,10 @@ type StoreValue = {
   group: GroupFilter;
   view: ViewMode;
   wishlistOnly: boolean;
+  products: Product[];
+  catalogReady: boolean;
+  customCategories: StoredCategory[];
+  site: SiteSettings;
   displayedProducts: Product[];
   activeFilterLabel: string;
   isFiltered: boolean;
@@ -110,6 +121,10 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   const [toast, setToast] = useState<Toast | null>(null);
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const [customProducts, setCustomProducts] = useState<Product[]>([]);
+  const [customCategories, setCustomCategories] = useState<StoredCategory[]>([]);
+  const [site, setSite] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [catalogReady, setCatalogReady] = useState(false);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<GroupFilter>("all");
   const [view, setView] = useState<ViewMode>(initialView);
@@ -160,6 +175,64 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     }
     setHydrated(true);
   }, []);
+
+  // Load site settings (name, contact info) from the admin panel.
+  useEffect(() => {
+    let active = true;
+    fetchSiteSettings()
+      .then((settings) => {
+        if (active) setSite(settings);
+      })
+      .catch((err) => console.error(err));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Keep the browser tab title in sync with the website name.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    if (site.name === DEFAULT_SETTINGS.name) return;
+    document.title = document.title.replaceAll(DEFAULT_SETTINGS.name, site.name);
+  }, [site.name]);
+
+  // Load categories added from the admin panel.
+  useEffect(() => {
+    let active = true;
+    fetchStoredCategories()
+      .then((list) => {
+        if (active) setCustomCategories(list);
+      })
+      .catch((err) => console.error(err));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Load products added from the admin panel.
+  useEffect(() => {
+    let active = true;
+    fetchStoredProducts()
+      .then((list) => {
+        if (!active) return;
+        const mapped = list
+          .map(storedToProduct)
+          .filter((p): p is Product => p !== null);
+        setCustomProducts(mapped);
+      })
+      .catch((err) => console.error(err))
+      .finally(() => {
+        if (active) setCatalogReady(true);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const products = useMemo(
+    () => [...PRODUCTS, ...customProducts],
+    [customProducts],
+  );
 
   // Subscribe to Firebase auth state.
   useEffect(() => {
@@ -307,7 +380,7 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   const toggleWishlist = useCallback(
     (slug: string) => {
       const exists = wishlist.includes(slug);
-      const product = PRODUCTS.find((p) => p.slug === slug);
+      const product = products.find((p) => p.slug === slug);
       setWishlist(exists ? wishlist.filter((s) => s !== slug) : [...wishlist, slug]);
       showToast(
         exists
@@ -315,20 +388,20 @@ export function StoreProvider({ children, initialView = "featured" }: { children
           : `${product?.name.mr ?? "उत्पादन"} आवडत्यांमध्ये जोडले`,
       );
     },
-    [showToast, wishlist],
+    [showToast, wishlist, products],
   );
 
   const cartDetails = useMemo<CartDetail[]>(() => {
     const details: CartDetail[] = [];
     for (const line of cart) {
-      const product = PRODUCTS.find((p) => p.slug === line.slug);
+      const product = products.find((p) => p.slug === line.slug);
       if (!product) continue;
       const variant = product.variants[line.variantIndex] ?? product.variants[0];
       if (!variant) continue;
       details.push({ line, product, variant });
     }
     return details;
-  }, [cart]);
+  }, [cart, products]);
 
   const cartCount = useMemo(
     () => cart.reduce((sum, line) => sum + line.qty, 0),
@@ -422,7 +495,7 @@ export function StoreProvider({ children, initialView = "featured" }: { children
 
   const displayedProducts = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = PRODUCTS;
+    let list = products;
     if (q) {
       list = list.filter((p) =>
         [
@@ -442,13 +515,19 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     } else if (group.startsWith("item:")) {
       const slug = group.slice(5);
       list = list.filter((p) => p.slug === slug);
+    } else if (group.startsWith("cat:")) {
+      const slug = group.slice(4);
+      const category = customCategories.find((c) => c.slug === slug);
+      list = category
+        ? list.filter((p) => category.productSlugs.includes(p.slug))
+        : [];
     } else if (group !== "all" && isGroupKey(group)) {
       list = list.filter((p) => p.groups.includes(group));
     } else if (view === "featured") {
       list = list.filter((p) => p.featured);
     }
     return list;
-  }, [group, query, view, wishlist, wishlistOnly]);
+  }, [group, query, view, wishlist, wishlistOnly, products, customCategories]);
 
   const isFiltered = useMemo(
     () =>
@@ -463,13 +542,17 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     if (query.trim()) return `“${query.trim()}” साठीची उत्पादने`;
     if (wishlistOnly) return "तुमची आवडती उत्पादने";
     if (group.startsWith("item:")) {
-      const product = PRODUCTS.find((p) => p.slug === group.slice(5));
+      const product = products.find((p) => p.slug === group.slice(5));
       return product?.name.mr ?? "उत्पादने";
+    }
+    if (group.startsWith("cat:")) {
+      const category = customCategories.find((c) => c.slug === group.slice(4));
+      return category?.name ?? "उत्पादने";
     }
     if (group !== "all") return GROUP_LABELS[group] ?? "उत्पादने";
     if (view === "all") return "सर्व उत्पादने";
     return "लोकप्रिय उत्पादने";
-  }, [group, query, view, wishlistOnly]);
+  }, [group, query, view, wishlistOnly, products, customCategories]);
 
   const value = useMemo<StoreValue>(
     () => ({
@@ -502,6 +585,10 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       group,
       view,
       wishlistOnly,
+      products,
+      catalogReady,
+      customCategories,
+      site,
       displayedProducts,
       activeFilterLabel,
       isFiltered,
@@ -541,6 +628,10 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       group,
       view,
       wishlistOnly,
+      products,
+      catalogReady,
+      customCategories,
+      site,
       displayedProducts,
       activeFilterLabel,
       isFiltered,

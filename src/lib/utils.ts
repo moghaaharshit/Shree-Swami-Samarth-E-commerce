@@ -27,6 +27,16 @@ export function scrollToId(id: string, offset?: number): void {
   }
 }
 
+export function variantText(variant: {
+  label?: string;
+  weightGrams?: number;
+  pieces?: number;
+}): string {
+  if (variant.label && variant.label.trim()) return variant.label.trim();
+  if (variant.weightGrams) return `${variant.weightGrams} ग्रॅम`;
+  return `${variant.pieces ?? 1} पीस`;
+}
+
 export function scrollToTop(): void {
   if (typeof window === "undefined") return;
   const lenis = (window as unknown as { __lenis?: LenisLike }).__lenis;

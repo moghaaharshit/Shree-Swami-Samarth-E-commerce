@@ -13,16 +13,18 @@ import {
   WhatsAppIcon,
 } from "@/components/Icons";
 import { Mandala } from "@/components/Ornaments";
-import { ABOUT_FEATURES, SITE } from "@/data/site";
+import { ABOUT_FEATURES } from "@/data/site";
 import { scrollToId } from "@/lib/utils";
+import { useStore } from "@/components/StoreProvider";
 
 const FEATURE_ICONS = [LeafIcon, CowIcon, SparkIcon, StarIcon];
 
-const WHATSAPP_INFO_LINK = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(
-  "नमस्कार, मला श्री स्वामी समर्थ गौशाळेच्या उत्पादनांबद्दल माहिती हवी आहे.",
-)}`;
-
 export default function About() {
+  const { site } = useStore();
+  const whatsappLink = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
+    `नमस्कार, मला ${site.name} च्या उत्पादनांबद्दल माहिती हवी आहे.`,
+  )}`;
+  const placeLabel = site.addressLines.slice(1).filter(Boolean).join(", ") || site.name;
   return (
     <section className="about-section" id="about" aria-labelledby="about-title">
       <div className="container">
@@ -34,13 +36,13 @@ export default function About() {
           >
             <Image
               src="/images/about-cows.webp"
-              alt="श्री स्वामी समर्थ गौशाळेतील देशी गाय आणि तिचे वासरू हिरव्या कुरणात"
+              alt={`${site.name} मधील देशी गाय आणि तिचे वासरू हिरव्या कुरणात`}
               fill
               sizes="(max-width: 900px) 92vw, 360px"
               className="about-img"
             />
             <span className="about-image-caption">
-              <CowIcon /> गौशाळा, लावणगेरे, सातारा
+              <CowIcon /> {placeLabel}
             </span>
           </div>
 
@@ -53,7 +55,8 @@ export default function About() {
               आमच्याबद्दल
             </h2>
             <p>
-              श्री स्वामी समर्थ गौशाळा, लावणगेरे, सातारा – येथे गोमाता आधारित
+              {site.name}
+              {placeLabel ? `, ${placeLabel}` : ""} – येथे गोमाता आधारित
               शुद्ध, नैसर्गिक व सात्विक उत्पादने तयार केली जातात. आमची सर्व
               उत्पादने धार्मिक, गृहस्थी व पारंपरिक उपयोगासाठी उपयुक्त आहेत.
             </p>
@@ -104,15 +107,15 @@ export default function About() {
           <div className="order-cta-actions">
             <a
               className="btn btn-gold"
-              href={`tel:+91${SITE.phones[0]}`}
-              aria-label={`फोन करा ${SITE.phones[0]}`}
+              href={`tel:+91${site.phones[0] ?? ""}`}
+              aria-label={`फोन करा ${site.phones[0] ?? ""}`}
             >
               <PhoneIcon />
               <span>फोन करा</span>
             </a>
             <a
               className="btn btn-whatsapp"
-              href={WHATSAPP_INFO_LINK}
+              href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
             >

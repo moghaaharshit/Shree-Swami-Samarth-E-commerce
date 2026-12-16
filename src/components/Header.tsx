@@ -18,7 +18,7 @@ import {
   UserIcon,
 } from "@/components/Icons";
 import { useStore } from "@/components/StoreProvider";
-import { PRODUCTS, SITE } from "@/data/site";
+import { PRODUCTS } from "@/data/site";
 import { useRouter, usePathname } from "next/navigation";
 import { scrollToId, scrollToTop } from "@/lib/utils";
 
@@ -48,6 +48,7 @@ export default function Header() {
     user,
     signInWithGoogle,
     signOutUser,
+    site,
   } = useStore();
 
   const router = useRouter();
@@ -260,20 +261,23 @@ export default function Header() {
       <div className="topbar">
         <div className="container topbar-inner">
           <div className="topbar-group">
-            <a className="topbar-item" href={`tel:+91${SITE.phones[0]}`}>
-              <PhoneIcon />
-              <span>{SITE.phones[0]}</span>
-            </a>
-            <span className="topbar-sep" aria-hidden="true">
-              /
-            </span>
-            <a className="topbar-item" href={`tel:+91${SITE.phones[1]}`}>
-              <span>{SITE.phones[1]}</span>
-            </a>
+            {site.phones.map((phone, i) => (
+              <span key={phone} className="topbar-phone-wrap">
+                {i > 0 && (
+                  <span className="topbar-sep" aria-hidden="true">
+                    /
+                  </span>
+                )}
+                <a className="topbar-item" href={`tel:+91${phone}`}>
+                  {i === 0 && <PhoneIcon />}
+                  <span>{phone}</span>
+                </a>
+              </span>
+            ))}
             <span className="topbar-divider" aria-hidden="true" />
             <span className="topbar-item topbar-location">
               <MapPinIcon />
-              <span>गौशाळा, लावणगेरे, सातारा</span>
+              <span>{site.addressLines.slice(1).filter(Boolean).join(", ") || site.name}</span>
             </span>
           </div>
           <div className="topbar-item topbar-delivery">
@@ -301,43 +305,62 @@ export default function Header() {
                 goHome();
               }
             }}
-            aria-label="श्री स्वामी समर्थ गौशाळा – मुख्यपृष्ठ"
+            aria-label={`${site.name} – मुख्यपृष्ठ`}
           >
             <Image
               src="/images/logo-cow.png"
-              alt="श्री स्वामी समर्थ गौशाळा लोगो – गोमाता"
+              alt={`${site.name} लोगो – गोमाता`}
               width={112}
               height={84}
               priority
               className="brand-logo"
             />
             <span className="brand-text">
-              <span className="brand-title">श्री स्वामी समर्थ</span>
-              <span className="brand-sub">गौशाळा, लावणगेरे, सातारा</span>
+              <span className="brand-title">{site.name}</span>
+              <span className="brand-sub">
+                {site.addressLines.slice(1).filter(Boolean).join(", ") || site.tagline}
+              </span>
             </span>
           </a>
 
-          <form className="search-form" role="search" onSubmit={handleSearch}>
-            <label htmlFor="site-search" className="sr-only">
-              उत्पादन शोधा
-            </label>
-            <input
-              id="site-search"
-              type="search"
-              name="q"
-              value={term}
-              onChange={(event) => setTerm(event.target.value)}
-              onFocus={() => {
-                if (pathname !== "/search") router.push("/search");
-              }}
-              autoFocus={pathname === "/search"}
-              placeholder="उत्पादन शोधा... (उदा. गोव्च्या, गायीचे तूप...)"
-              autoComplete="off"
-            />
-            <button type="submit" aria-label="उत्पादन शोधा">
-              <SearchIcon />
+          {pathname === "/search" ? (
+            <form className="search-form" role="search" onSubmit={handleSearch}>
+              <label htmlFor="site-search" className="sr-only">
+                उत्पादन शोधा
+              </label>
+              <input
+                id="site-search"
+                type="search"
+                name="q"
+                value={term}
+                onChange={(event) => {
+                  const value = event.target.value;
+                  setTerm(value);
+                  if (pathname === "/search") setQuery(value);
+                }}
+                autoFocus
+                placeholder="उत्पादन शोधा... (उदा. गोव्च्या, गायीचे तूप...)"
+                autoComplete="off"
+              />
+              <button type="submit" aria-label="उत्पादन शोधा">
+                <SearchIcon />
+              </button>
+            </form>
+          ) : (
+            <button
+              type="button"
+              className="search-form search-trigger"
+              onClick={() => router.push("/search")}
+              aria-label="उत्पादन शोधा"
+            >
+              <span className="search-trigger-text">
+                उत्पादन शोधा... (उदा. गोव्च्या, गायीचे तूप...)
+              </span>
+              <span className="search-trigger-icon" aria-hidden="true">
+                <SearchIcon />
+              </span>
             </button>
-          </form>
+          )}
 
           <div className="header-actions">
             {user ? (
@@ -612,7 +635,7 @@ export default function Header() {
           <div className="mobile-menu-head">
             <span className="mobile-menu-brand">
               <CowIcon />
-              श्री स्वामी समर्थ
+              {site.name}
             </span>
             <button
               ref={closeButtonRef}
@@ -698,9 +721,11 @@ export default function Header() {
             </button>
 
             <div className="mobile-menu-actions">
-              <a className="btn btn-primary" href={`tel:+91${SITE.phones[0]}`}>
-                <PhoneIcon /> {SITE.phones[0]}
-              </a>
+              {site.phones[0] && (
+                <a className="btn btn-primary" href={`tel:+91${site.phones[0]}`}>
+                  <PhoneIcon /> {site.phones[0]}
+                </a>
+              )}
               <button
                 type="button"
                 className="btn btn-outline"

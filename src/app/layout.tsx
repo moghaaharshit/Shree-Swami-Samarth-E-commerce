@@ -15,6 +15,7 @@ import "lenis/dist/lenis.css";
 import "./globals.css";
 
 import { SITE, SITE_URL } from "@/data/site";
+import ScrollToTop from "@/components/ScrollToTop";
 
 const defaultTitle =
   "श्री स्वामी समर्थ गौशाळा | शुद्ध गोमय व गौउत्पादने – लावणगेरे, सातारा";
@@ -136,6 +137,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <noscript>
           <style>{"[data-reveal],.hero-title,.hero-subtitle,.hero-badge,.hero-footer{opacity:1 !important;transform:none !important;}"}</style>
         </noscript>
+        <ScrollToTop />
         {children}
       </body>
     </html>

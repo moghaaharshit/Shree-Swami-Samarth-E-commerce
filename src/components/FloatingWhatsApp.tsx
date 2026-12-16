@@ -1,15 +1,17 @@
-import { WhatsAppIcon } from "@/components/Icons";
-import { SITE } from "@/data/site";
+"use client";
 
-const LINK = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(
-  "नमस्कार, मला श्री स्वामी समर्थ गौशाळेच्या उत्पादनांबद्दल माहिती हवी आहे.",
-)}`;
+import { WhatsAppIcon } from "@/components/Icons";
+import { useStore } from "@/components/StoreProvider";
 
 export default function FloatingWhatsApp() {
+  const { site } = useStore();
+  const link = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
+    `नमस्कार, मला ${site.name} च्या उत्पादनांबद्दल माहिती हवी आहे.`,
+  )}`;
   return (
     <a
       className="floating-wa"
-      href={LINK}
+      href={link}
       target="_blank"
       rel="noopener noreferrer"
       aria-label="WhatsApp वर संपर्क करा"

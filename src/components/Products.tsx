@@ -11,7 +11,7 @@ import {
 } from "@/components/Icons";
 import { SectionTitle, Wheat } from "@/components/Ornaments";
 import { useStore } from "@/components/StoreProvider";
-import { formatINR } from "@/lib/utils";
+import { formatINR, variantText } from "@/lib/utils";
 
 const CHIPS = [
   { key: "featured", label: "लोकप्रिय" },
@@ -24,7 +24,15 @@ const CHIPS = [
 
 type ChipKey = (typeof CHIPS)[number]["key"];
 
-export default function Products({ title = "लोकप्रिय उत्पादने" }: { title?: string }) {
+export default function Products({
+  title = "लोकप्रिय उत्पादने",
+  clearShowsAll = false,
+  simple = false,
+}: {
+  title?: string;
+  clearShowsAll?: boolean;
+  simple?: boolean;
+}) {
   const {
     displayedProducts,
     activeFilterLabel,
@@ -80,29 +88,31 @@ export default function Products({ title = "लोकप्रिय उत्�
           </div>
         </div>
 
-        <div
-          className="filter-chips"
-          role="group"
-          aria-label="उत्पादने फिल्टर करा"
-          data-reveal
-        >
-          {CHIPS.map((chip) => (
-            <button
-              key={chip.key}
-              type="button"
-              className={`filter-chip${isChipActive(chip.key) ? " is-active" : ""}`}
-              aria-pressed={isChipActive(chip.key)}
-              onClick={() => handleChip(chip.key)}
-            >
-              {chip.label}
-              {chip.key === "wishlist" && wishlist.length > 0 && (
-                <span className="filter-chip-count">{wishlist.length}</span>
-              )}
-            </button>
-          ))}
-        </div>
+        {!simple && (
+          <div
+            className="filter-chips"
+            role="group"
+            aria-label="उत्पादने फिल्टर करा"
+            data-reveal
+          >
+            {CHIPS.map((chip) => (
+              <button
+                key={chip.key}
+                type="button"
+                className={`filter-chip${isChipActive(chip.key) ? " is-active" : ""}`}
+                aria-pressed={isChipActive(chip.key)}
+                onClick={() => handleChip(chip.key)}
+              >
+                {chip.label}
+                {chip.key === "wishlist" && wishlist.length > 0 && (
+                  <span className="filter-chip-count">{wishlist.length}</span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
 
-        {isFiltered && (
+        {!simple && isFiltered && (
           <div className="products-status" role="status">
             <p>
               <strong>{activeFilterLabel}</strong>
@@ -114,7 +124,7 @@ export default function Products({ title = "लोकप्रिय उत्�
             <button
               type="button"
               className="clear-filter"
-              onClick={() => clearFilters(false)}
+              onClick={() => (clearShowsAll ? showAll(false) : clearFilters(false))}
             >
               फिल्टर काढा
             </button>
@@ -228,9 +238,7 @@ export default function Products({ title = "लोकप्रिय उत्�
                         >
                           {product.variants.map((variant, vIndex) => (
                             <option key={variant.id} value={vIndex}>
-                              {variant.weightGrams
-                                ? `${variant.weightGrams} ग्रॅम (₹${formatINR(variant.price)})`
-                                : `${variant.pieces ?? 1} पीस (₹${formatINR(variant.price)})`}
+                              {variantText(variant)} (₹{formatINR(variant.price)})
                             </option>
                           ))}
                         </select>

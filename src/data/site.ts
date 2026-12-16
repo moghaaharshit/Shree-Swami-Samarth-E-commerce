@@ -18,6 +18,8 @@ export type Variant = {
   weightGrams?: number;
   /** Label shape for piece-based options. */
   pack?: PackKey;
+  /** Custom size text (from admin products, e.g. "५०० ग्रॅम"). */
+  label?: string;
 };
 
 export type Product = {

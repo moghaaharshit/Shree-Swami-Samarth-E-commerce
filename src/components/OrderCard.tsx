@@ -3,21 +3,34 @@
 import Image from "next/image";
 import { getProduct } from "@/data/site";
 import { formatINR } from "@/lib/utils";
-import type { Order } from "@/lib/orders";
+import type { Order, OrderStatus } from "@/lib/orders";
 
 type Props = {
   order: Order;
   admin?: boolean;
+  onStatusChange?: (order: Order, status: OrderStatus) => void;
+  updating?: boolean;
 };
 
-const statusLabel: Record<Order["status"], string> = {
-  placed: "प्लेस्ड",
+const statusLabel: Record<string, string> = {
+  pending: "प्रलंबित",
+  shipped: "शिप केले",
+  completed: "पूर्ण",
+  rejected: "नाकारले",
+  placed: "प्रलंबित",
   confirmed: "कन्फर्म",
-  delivered: "डिलिव्हर्ड",
-  cancelled: "कॅन्सल",
+  delivered: "पूर्ण",
+  cancelled: "नाकारले",
 };
 
-export default function OrderCard({ order, admin = false }: Props) {
+const ADMIN_STATUSES: OrderStatus[] = ["pending", "shipped", "completed", "rejected"];
+
+export default function OrderCard({
+  order,
+  admin = false,
+  onStatusChange,
+  updating = false,
+}: Props) {
   return (
     <article className="order-card">
       <header className="order-card-head">
@@ -118,6 +131,30 @@ export default function OrderCard({ order, admin = false }: Props) {
         <span className="order-card-total-label">एकूण रक्कम</span>
         <strong className="order-card-total">₹{formatINR(order.total)}</strong>
       </footer>
+
+      {admin && order.id && (
+        <div className="order-status-actions">
+          <span className="order-status-actions-label">Status:</span>
+          {ADMIN_STATUSES.map((status) => {
+            const isCurrent =
+              order.status === status ||
+              (status === "pending" && order.status === "placed") ||
+              (status === "completed" && order.status === "delivered") ||
+              (status === "rejected" && order.status === "cancelled");
+            return (
+              <button
+                key={status}
+                type="button"
+                className={`order-status-btn status-${status}${isCurrent ? " is-active" : ""}`}
+                disabled={updating || isCurrent}
+                onClick={() => onStatusChange?.(order, status)}
+              >
+                {statusLabel[status]}
+              </button>
+            );
+          })}
+        </div>
+      )}
     </article>
   );
 }

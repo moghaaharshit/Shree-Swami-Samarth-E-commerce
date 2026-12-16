@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getProduct, PRODUCTS } from "@/data/site";
 import { SITE_URL } from "@/lib/constants";
 import ProductDetail from "@/components/ProductDetail";
+import Header from "@/components/Header";
+import SmoothScroll from "@/components/SmoothScroll";
 import Footer from "@/components/Footer";
 import FlyToCart from "@/components/FlyToCart";
 import { StoreProvider } from "@/components/StoreProvider";
@@ -32,10 +33,11 @@ export default async function ProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProduct(slug);
-  if (!product) notFound();
+  // Static products and admin-added products (loaded on the client) both use this page.
   return (
-    <StoreProvider>
+    <StoreProvider initialView="all">
+      <SmoothScroll />
+      <Header />
       <ProductDetail />
       <FlyToCart />
       <Footer />

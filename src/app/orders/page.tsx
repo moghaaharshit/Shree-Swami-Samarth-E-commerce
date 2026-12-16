@@ -68,7 +68,9 @@ function OrdersInner() {
       <div className="admin-main-head" style={{ marginBottom: "1.5rem" }}>
         <div>
           <h1 className="admin-main-title">माझे ऑर्डर</h1>
-          <p className="admin-main-sub">तुमच्या सर्व ऑर्डरचा तपशील</p>
+          <p className="admin-main-sub">
+            गेल्या ७ दिवसांतील ऑर्डरचा तपशील (जुन्या ऑर्डर आपोआप काढल्या जातात)
+          </p>
         </div>
         <button className="btn btn-outline" onClick={load} disabled={loading}>
           {loading ? "Loading..." : "🔄 Refresh"}

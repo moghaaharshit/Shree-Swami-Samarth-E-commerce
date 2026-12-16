@@ -1,0 +1,380 @@
+"use client";
+
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
+import {
+  addStoredProduct,
+  deleteStoredProduct,
+  fetchStoredProducts,
+  uploadProductImage,
+  type StoredProduct,
+} from "@/lib/products";
+import {
+  addProductToCategory,
+  fetchStoredCategories,
+  type StoredCategory,
+} from "@/lib/categories";
+import { formatINR } from "@/lib/utils";
+
+type SizeRow = { label: string; price: string };
+
+const emptySizes = (): SizeRow[] => [{ label: "", price: "" }];
+
+export default function AdminProducts() {
+  const [products, setProducts] = useState<StoredProduct[]>([]);
+  const [categories, setCategories] = useState<StoredCategory[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [listError, setListError] = useState("");
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [categorySlug, setCategorySlug] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [uploading, setUploading] = useState(false);
+  const [sizes, setSizes] = useState<SizeRow[]>(emptySizes());
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  const loadProducts = async () => {
+    setLoading(true);
+    setListError("");
+    try {
+      const [data, cats] = await Promise.all([
+        fetchStoredProducts(),
+        fetchStoredCategories(),
+      ]);
+      setProducts(data);
+      setCategories(cats);
+    } catch (err) {
+      console.error(err);
+      setListError("उत्पादने लोड झाली नाहीत");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    loadProducts();
+  }, []);
+
+  const resetForm = () => {
+    setName("");
+    setDescription("");
+    setCategorySlug("");
+    setImageUrl("");
+    setSizes(emptySizes());
+    setFormError("");
+    setUploading(false);
+    setSaving(false);
+  };
+
+  const openForm = () => {
+    resetForm();
+    setFormOpen(true);
+  };
+
+  const closeForm = () => {
+    if (saving || uploading) return;
+    setFormOpen(false);
+    resetForm();
+  };
+
+  const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setFormError("कृपया इमेज फाइल निवडा");
+      return;
+    }
+    setFormError("");
+    setUploading(true);
+    try {
+      const url = await uploadProductImage(file);
+      setImageUrl(url);
+    } catch (err) {
+      console.error(err);
+      setFormError(
+        err instanceof Error && err.message
+          ? `इमेज अपलोड झाली नाही: ${err.message}`
+          : "इमेज अपलोड झाली नाही",
+      );
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const updateSize = (index: number, field: keyof SizeRow, value: string) => {
+    setSizes((prev) =>
+      prev.map((row, i) => (i === index ? { ...row, [field]: value } : row)),
+    );
+  };
+
+  const addSizeRow = () => setSizes((prev) => [...prev, { label: "", price: "" }]);
+
+  const removeSizeRow = (index: number) =>
+    setSizes((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== index) : prev));
+
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    setFormError("");
+
+    if (!name.trim()) {
+      setFormError("उत्पादनाचे नाव टाका");
+      return;
+    }
+    if (!imageUrl) {
+      setFormError("उत्पादनाची इमेज अपलोड करा");
+      return;
+    }
+    const cleanSizes = sizes
+      .map((row) => ({ label: row.label.trim(), price: Number(row.price) }))
+      .filter((row) => row.label && Number.isFinite(row.price) && row.price >= 0);
+    if (cleanSizes.length === 0) {
+      setFormError("कमीत कमी एक साइज आणि त्याची किंमत टाका");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      const chosenCategory = categories.find((c) => c.slug === categorySlug);
+      const created = await addStoredProduct({
+        name: name.trim(),
+        description: description.trim(),
+        image: imageUrl,
+        sizes: cleanSizes,
+        categorySlug: chosenCategory?.slug,
+        categoryName: chosenCategory?.name,
+      });
+      if (chosenCategory?.id) {
+        await addProductToCategory(chosenCategory.id, created.slug).catch((err) =>
+          console.error(err),
+        );
+      }
+      await loadProducts();
+      setFormOpen(false);
+      resetForm();
+    } catch (err) {
+      console.error(err);
+      setFormError("उत्पादन जोडले गेले नाही, पुन्हा प्रयत्न करा");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleDelete = async (item: StoredProduct) => {
+    if (!item.id) return;
+    if (!window.confirm(`"${item.name}" हे उत्पादन काढायचे आहे का?`)) return;
+    try {
+      await deleteStoredProduct(item.id);
+      setProducts((prev) => prev.filter((p) => p.id !== item.id));
+    } catch (err) {
+      console.error(err);
+      setListError("उत्पादन काढले गेले नाही");
+    }
+  };
+
+  return (
+    <>
+      <div className="admin-main-head">
+        <div>
+          <h1 className="admin-main-title">उत्पादने</h1>
+          <p className="admin-main-sub">नवीन उत्पादने जोडा आणि व्यवस्थापित करा</p>
+        </div>
+        <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap" }}>
+          <button className="btn btn-outline" onClick={loadProducts} disabled={loading}>
+            {loading ? "Loading..." : "🔄 Refresh"}
+          </button>
+          <button className="btn btn-primary" onClick={openForm}>
+            ➕ Add Product
+          </button>
+        </div>
+      </div>
+
+      {listError && <p className="admin-error">{listError}</p>}
+
+      {products.length === 0 && !loading && (
+        <div className="admin-empty">
+          <span className="admin-empty-icon">🛍️</span>
+          <p>अजून कोणतेही उत्पादन जोडलेले नाही.</p>
+        </div>
+      )}
+
+      <div className="admin-orders">
+        {products.map((item) => (
+          <div className="admin-order-card admin-product-card" key={item.id ?? item.slug}>
+            <div className="admin-product-thumb">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={item.image} alt={item.name} />
+            </div>
+            <div className="admin-product-info">
+              <h3 className="admin-product-name">{item.name}</h3>
+              {item.description && (
+                <p className="admin-product-desc">{item.description}</p>
+              )}
+              {item.categoryName && (
+                <p className="admin-product-hint">श्रेणी: {item.categoryName}</p>
+              )}
+              <div className="admin-product-sizes">
+                {(item.sizes ?? []).map((size, i) => (
+                  <span className="admin-product-size" key={`${size.label}-${i}`}>
+                    {size.label} – ₹{formatINR(size.price)}
+                  </span>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn btn-outline admin-product-delete"
+              onClick={() => handleDelete(item)}
+            >
+              🗑️ Delete
+            </button>
+          </div>
+        ))}
+      </div>
+
+      {formOpen && (
+        <div className="admin-modal-overlay" onClick={closeForm}>
+          <form
+            className="admin-modal admin-product-modal"
+            onClick={(e) => e.stopPropagation()}
+            onSubmit={handleSubmit}
+          >
+            <div className="admin-product-modal-head">
+              <h2>Add Product</h2>
+              <button
+                type="button"
+                className="admin-product-modal-close"
+                onClick={closeForm}
+                aria-label="बंद करा"
+                disabled={saving || uploading}
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ap-name">Product Name</label>
+              <input
+                id="ap-name"
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="उदा. शुद्ध देशी तूप"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ap-desc">Description</label>
+              <textarea
+                id="ap-desc"
+                rows={3}
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="उत्पादनाची माहिती लिहा"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ap-category">Choose Category</label>
+              <select
+                id="ap-category"
+                value={categorySlug}
+                onChange={(e) => setCategorySlug(e.target.value)}
+              >
+                <option value="">— श्रेणी निवडा (ऐच्छिक) —</option>
+                {categories.map((cat) => (
+                  <option key={cat.id ?? cat.slug} value={cat.slug}>
+                    {cat.name}
+                  </option>
+                ))}
+              </select>
+              {categories.length === 0 && (
+                <p className="admin-product-hint">
+                  आधी श्रेणी जोडा, मग उत्पादन त्या श्रेणीत दिसेल.
+                </p>
+              )}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ap-image">Product Image</label>
+              <input
+                id="ap-image"
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                disabled={uploading || saving}
+              />
+              {uploading && <p className="admin-product-hint">इमेज अपलोड होत आहे...</p>}
+              {imageUrl && !uploading && (
+                <div className="admin-product-preview">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={imageUrl} alt="Product preview" />
+                </div>
+              )}
+            </div>
+
+            <div className="form-field">
+              <label>Sizes &amp; Price</label>
+              <div className="admin-size-list">
+                {sizes.map((row, index) => (
+                  <div className="admin-size-row" key={index}>
+                    <input
+                      type="text"
+                      value={row.label}
+                      onChange={(e) => updateSize(index, "label", e.target.value)}
+                      placeholder="साइज (उदा. ५०० ग्रॅम / १ पीस)"
+                      aria-label={`साइज ${index + 1}`}
+                    />
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      value={row.price}
+                      onChange={(e) => updateSize(index, "price", e.target.value)}
+                      placeholder="₹ किंमत"
+                      aria-label={`किंमत ${index + 1}`}
+                    />
+                    <button
+                      type="button"
+                      className="admin-size-remove"
+                      onClick={() => removeSizeRow(index)}
+                      aria-label={`साइज ${index + 1} काढा`}
+                      disabled={sizes.length === 1}
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ))}
+              </div>
+              <button type="button" className="btn btn-outline admin-size-add" onClick={addSizeRow}>
+                ➕ Add Size
+              </button>
+            </div>
+
+            {formError && <p className="admin-login-error">{formError}</p>}
+
+            <div className="admin-modal-actions">
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={saving || uploading}
+              >
+                {saving ? "सेव्ह होत आहे..." : "Save Product"}
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={closeForm}
+                disabled={saving || uploading}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+    </>
+  );
+}

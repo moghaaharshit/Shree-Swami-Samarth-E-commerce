@@ -7,7 +7,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { SITE } from "@/data/site";
 import { placeOrder, variantLabelFor } from "@/lib/orders";
-import { formatINR } from "@/lib/utils";
+import { formatINR, variantText } from "@/lib/utils";
 import { CartIcon, CheckIcon, PhoneIcon, MapPinIcon } from "@/components/Icons";
 
 function CheckoutInner() {
@@ -241,9 +241,7 @@ function CheckoutInner() {
                 <span>
                   {product.name.mr}
                   {product.line2 ? ` ${product.line2.mr}` : ""} –{" "}
-                  {variant.weightGrams
-                    ? `${variant.weightGrams} ग्रॅम`
-                    : `${variant.pieces ?? 1} पीस`}{" "}
+                  {variantText(variant)}{" "}
                   × {line.qty}
                 </span>
                 <strong>₹{formatINR(variant.price * line.qty)}</strong>
