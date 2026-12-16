@@ -9,6 +9,17 @@ import {
   type StoredBanner,
 } from "@/lib/banners";
 import { uploadProductImage } from "@/lib/products";
+import { HERO_SLIDES } from "@/data/site";
+
+/** Default (demo) banners shown when no custom banner is added yet. */
+const DEMO_BANNERS: StoredBanner[] = HERO_SLIDES.map((slide, i) => ({
+  id: `demo-${i}`,
+  image: slide.image,
+  text: slide.title.mr,
+  subtitle: slide.subtitle.mr,
+  badge: slide.badge.mr.join(" "),
+  footer: slide.footer.mr,
+}));
 
 export default function AdminBanners() {
   const [banners, setBanners] = useState<StoredBanner[]>([]);
@@ -22,6 +33,8 @@ export default function AdminBanners() {
   const [subtitle, setSubtitle] = useState("");
   const [badge, setBadge] = useState("");
   const [footer, setFooter] = useState("");
+  const [isDemoEdit, setIsDemoEdit] = useState(false);
+  const [demoIndex, setDemoIndex] = useState(-1);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
@@ -50,20 +63,26 @@ export default function AdminBanners() {
     setSubtitle("");
     setBadge("");
     setFooter("");
-    setFormError("");
-    setUploading(false);
-    setSaving(false);
+          setFormError("");
+      setIsDemoEdit(false);
+      setDemoIndex(-1);
+      setUploading(false);
+      setSaving(false);
   };
 
   const openForm = () => {
     resetForm();
     setEditing(null);
+    setIsDemoEdit(false);
     setFormOpen(true);
   };
 
   const openEdit = (item: StoredBanner) => {
     resetForm();
-    setEditing(item);
+    const isDemo = Boolean(item.id?.startsWith("demo-"));
+    setEditing(isDemo ? null : item);
+    setIsDemoEdit(isDemo);
+    setDemoIndex(isDemo ? DEMO_BANNERS.findIndex((d) => d.id === item.id) : -1);
     setImageUrl(item.image);
     setText(item.text);
     setSubtitle(item.subtitle ?? "");
@@ -126,6 +145,22 @@ export default function AdminBanners() {
       };
       if (editing?.id) {
         await updateStoredBanner(editing.id, payload);
+      } else if (isDemoEdit && demoIndex >= 0 && banners.length === 0) {
+        // First edit of a demo banner: save all demo banners, with this one changed.
+        for (let i = 0; i < DEMO_BANNERS.length; i++) {
+          const demo = DEMO_BANNERS[i];
+          await addStoredBanner(
+            i === demoIndex
+              ? payload
+              : {
+                  image: demo.image,
+                  text: demo.text,
+                  subtitle: demo.subtitle,
+                  badge: demo.badge,
+                  footer: demo.footer,
+                },
+          );
+        }
       } else {
         await addStoredBanner(payload);
       }
@@ -176,20 +211,28 @@ export default function AdminBanners() {
 
       {banners.length === 0 && !loading && (
         <div className="admin-empty">
-          <span className="admin-empty-icon">🖼️</span>
-          <p>अजून कोणताही बॅनर जोडलेला नाही.</p>
+          <span className="admin-empty-icon">💡</span>
+          <p>
+            अजून कस्टम बॅनर जोडलेला नाही. खाली डेमो बॅनर दिसत आहेत — तुम्ही त्यांना Edit
+            करून सेव्ह करू शकता.
+          </p>
         </div>
       )}
 
       <div className="admin-orders">
-        {banners.map((item) => (
+        {(banners.length > 0 ? banners : DEMO_BANNERS).map((item) => {
+          const isDemo = Boolean(item.id?.startsWith("demo-"));
+          return (
           <div className="admin-order-card admin-product-card" key={item.id}>
             <div className="admin-product-thumb admin-banner-thumb">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={item.image} alt={item.text} />
             </div>
             <div className="admin-product-info">
-              <p className="admin-banner-text">{item.text}</p>
+              <p className="admin-banner-text">
+                {isDemo && <span className="admin-demo-tag">डेमो</span>}
+                {item.text}
+              </p>
               {item.subtitle && (
                 <p className="admin-banner-sub">{item.subtitle}</p>
               )}
@@ -202,16 +245,19 @@ export default function AdminBanners() {
               >
                 ✏️ Edit
               </button>
-              <button
-                type="button"
-                className="btn btn-outline admin-product-delete"
-                onClick={() => handleDelete(item)}
-              >
-                🗑️ Delete
-              </button>
+              {!isDemo && (
+                <button
+                  type="button"
+                  className="btn btn-outline admin-product-delete"
+                  onClick={() => handleDelete(item)}
+                >
+                  🗑️ Delete
+                </button>
+              )}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {formOpen && (
@@ -222,7 +268,7 @@ export default function AdminBanners() {
             onSubmit={handleSubmit}
           >
             <div className="admin-product-modal-head">
-              <h2>{editing ? "Edit Banner" : "Add Banner"}</h2>
+              <h2>{editing ? "Edit Banner" : isDemoEdit ? "Edit Demo Banner" : "Add Banner"}</h2>
               <button
                 type="button"
                 className="admin-product-modal-close"

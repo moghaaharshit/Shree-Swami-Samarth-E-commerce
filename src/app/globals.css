@@ -4302,3 +4302,4 @@ ul {
 .lang-caret { font-size: 0.7rem; }
 .lang-dropdown { z-index: 9999; }
 .admin-banner-sub { margin: 0.2rem 0 0; color: #6b5a45; font-size: 0.85rem; }
+.admin-demo-tag { display: inline-block; margin-right: 0.4rem; padding: 1px 7px; border-radius: 999px; background: #f0c25e; color: #560a0a; font-size: 0.68rem; font-weight: 700; vertical-align: middle; }
