@@ -8,7 +8,10 @@ import { CATEGORIES } from "@/data/site";
 import { pick } from "@/i18n/config";
 
 export default function Categories() {
-  const { showGroup, customCategories, lang, t } = useStore();
+  const { showGroup, customCategories, hiddenDemoIds, lang, t } = useStore();
+  const staticCategories = CATEGORIES.filter(
+    (c) => !hiddenDemoIds.includes(`demo-${c.slug}`),
+  );
   const scrollerRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, startX: 0, startScroll: 0, moved: false, pointerId: -1 });
 
@@ -88,7 +91,7 @@ export default function Categories() {
           onPointerCancel={endDrag}
           onClickCapture={onClickCapture}
         >
-          {CATEGORIES.map((category, i) => (
+          {staticCategories.map((category, i) => (
             <button
               key={category.slug}
               type="button"
@@ -121,7 +124,7 @@ export default function Categories() {
               type="button"
               className="category-card"
               data-reveal
-              style={{ "--d": `${(CATEGORIES.length + i) * 70}ms` } as CSSProperties}
+              style={{ "--d": `${(staticCategories.length + i) * 70}ms` } as CSSProperties}
               onClick={() => showGroup(`cat:${category.slug}`, true)}
               aria-label={`${category.name} – ${t.categories.viewAria}`}
             >

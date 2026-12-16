@@ -14,6 +14,7 @@ import {
   fetchStoredCategories,
   type StoredCategory,
 } from "@/lib/categories";
+import { fetchHiddenDemos, hideDemo } from "@/lib/demoState";
 import { formatINR } from "@/lib/utils";
 import { CATEGORIES, PRODUCTS } from "@/data/site";
 
@@ -51,12 +52,14 @@ const DEMO_CATEGORIES: StoredCategory[] = CATEGORIES.map((c) => ({
 
 export default function AdminProducts() {
   const [products, setProducts] = useState<StoredProduct[]>([]);
+  const [hiddenDemos, setHiddenDemos] = useState<string[]>([]);
   const [categories, setCategories] = useState<StoredCategory[]>([]);
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<StoredProduct | null>(null);
+  const [editingDemoId, setEditingDemoId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
@@ -70,12 +73,17 @@ export default function AdminProducts() {
     setLoading(true);
     setListError("");
     try {
-      const [data, cats] = await Promise.all([
+      const [data, cats, hidden] = await Promise.all([
         fetchStoredProducts(),
         fetchStoredCategories(),
+        fetchHiddenDemos(),
       ]);
       setProducts(data);
-      setCategories(cats.length > 0 ? cats : DEMO_CATEGORIES);
+      setHiddenDemos(hidden);
+      setCategories([
+        ...cats,
+        ...DEMO_CATEGORIES.filter((c) => !hidden.includes(c.id ?? "")),
+      ]);
     } catch (err) {
       console.error(err);
       setListError("उत्पादने लोड झाली नाहीत");
@@ -97,6 +105,7 @@ export default function AdminProducts() {
     setFormError("");
     setUploading(false);
     setSaving(false);
+    setEditingDemoId(null);
   };
 
   const openForm = () => {
@@ -106,8 +115,10 @@ export default function AdminProducts() {
   };
 
   const openEdit = (item: StoredProduct) => {
+    const isDemo = Boolean(item.id?.startsWith("demo-"));
     resetForm();
-    setEditing(item.id?.startsWith("demo-") ? null : item);
+    setEditing(isDemo ? null : item);
+    setEditingDemoId(isDemo ? item.id ?? null : null);
     setName(item.name ?? "");
     setDescription(item.description ?? "");
     setCategorySlug(item.categorySlug ?? "");
@@ -197,9 +208,7 @@ export default function AdminProducts() {
 
     setSaving(true);
     try {
-      const chosenCategory = categories.find(
-        (c) => c.slug === categorySlug && !c.id?.startsWith("demo-"),
-      );
+      const chosenCategory = categories.find((c) => c.slug === categorySlug);
       const payload = {
         name: name.trim(),
         description: description.trim(),
@@ -215,8 +224,15 @@ export default function AdminProducts() {
       } else {
         const created = await addStoredProduct(payload);
         productSlug = created.slug;
+        if (editingDemoId) {
+          await hideDemo(editingDemoId);
+        }
       }
-      if (chosenCategory?.id && productSlug) {
+      if (
+        chosenCategory?.id &&
+        !chosenCategory.id.startsWith("demo-") &&
+        productSlug
+      ) {
         await addProductToCategory(chosenCategory.id, productSlug).catch((err) =>
           console.error(err),
         );
@@ -237,13 +253,24 @@ export default function AdminProducts() {
     if (!item.id) return;
     if (!window.confirm(`"${item.name}" हे उत्पादन काढायचे आहे का?`)) return;
     try {
-      await deleteStoredProduct(item.id);
-      setProducts((prev) => prev.filter((p) => p.id !== item.id));
+      if (item.id.startsWith("demo-")) {
+        await hideDemo(item.id);
+        setHiddenDemos((prev) => [...prev, item.id as string]);
+      } else {
+        await deleteStoredProduct(item.id);
+        setProducts((prev) => prev.filter((p) => p.id !== item.id));
+      }
     } catch (err) {
       console.error(err);
       setListError("उत्पादन काढले गेले नाही");
     }
   };
+
+  const hidden = new Set(hiddenDemos);
+  const allProducts = [
+    ...products,
+    ...DEMO_PRODUCTS.filter((d) => !hidden.has(d.id ?? "")),
+  ];
 
   return (
     <>
@@ -264,18 +291,15 @@ export default function AdminProducts() {
 
       {listError && <p className="admin-error">{listError}</p>}
 
-      {products.length === 0 && !loading && (
+      {allProducts.length === 0 && !loading && (
         <div className="admin-empty">
           <span className="admin-empty-icon">💡</span>
-          <p>
-            अजून कस्टम उत्पादन जोडलेले नाही. खाली डेमो उत्पादने दिसत आहेत — तुम्ही त्यांना
-            Edit करून सेव्ह करू शकता.
-          </p>
+          <p>कोणतेही उत्पादन नाही. ➕ Add Product वर क्लिक करून नवीन उत्पादन जोडा.</p>
         </div>
       )}
 
       <div className="admin-orders">
-        {(products.length > 0 ? products : DEMO_PRODUCTS).map((item) => {
+        {allProducts.map((item) => {
           const isDemo = Boolean(item.id?.startsWith("demo-"));
           return (
           <div className="admin-order-card admin-product-card" key={item.id ?? item.slug}>
@@ -315,15 +339,13 @@ export default function AdminProducts() {
               >
                 ✏️ Edit
               </button>
-              {!isDemo && (
-                <button
-                  type="button"
-                  className="btn btn-outline admin-product-delete"
-                  onClick={() => handleDelete(item)}
-                >
-                  🗑️ Delete
-                </button>
-              )}
+              <button
+                type="button"
+                className="btn btn-outline admin-product-delete"
+                onClick={() => handleDelete(item)}
+              >
+                🗑️ Delete
+              </button>
             </div>
           </div>
           );

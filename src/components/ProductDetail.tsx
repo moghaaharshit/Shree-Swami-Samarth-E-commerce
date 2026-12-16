@@ -21,6 +21,7 @@ export default function ProductDetail() {
   const router = useRouter();
   const {
     products,
+    hiddenDemoIds,
     catalogReady,
     addToCart,
     toggleWishlist,
@@ -28,8 +29,11 @@ export default function ProductDetail() {
     lang,
     t,
   } = useStore();
+  const staticProduct = slug ? getProduct(slug) : undefined;
+  const staticHidden = slug ? hiddenDemoIds.includes(`demo-${slug}`) : false;
   const product = slug
-    ? products.find((p) => p.slug === slug) ?? getProduct(slug)
+    ? products.find((p) => p.slug === slug) ??
+      (staticHidden ? undefined : staticProduct)
     : undefined;
   const [variantIndex, setVariantIndex] = useState(0);
   const [qty, setQty] = useState(1);

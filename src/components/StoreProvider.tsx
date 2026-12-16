@@ -15,6 +15,7 @@ import { scrollToId } from "@/lib/utils";
 import { fetchStoredProducts, storedToProduct } from "@/lib/products";
 import { fetchStoredCategories, type StoredCategory } from "@/lib/categories";
 import { fetchStoredBanners, type StoredBanner } from "@/lib/banners";
+import { fetchHiddenDemos } from "@/lib/demoState";
 import {
   DEFAULT_SETTINGS,
   fetchSiteSettings,
@@ -75,6 +76,7 @@ type StoreValue = {
   view: ViewMode;
   wishlistOnly: boolean;
   products: Product[];
+  hiddenDemoIds: string[];
   catalogReady: boolean;
   customCategories: StoredCategory[];
   banners: StoredBanner[];
@@ -130,6 +132,7 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [customProducts, setCustomProducts] = useState<Product[]>([]);
+  const [hiddenDemoIds, setHiddenDemoIds] = useState<string[]>([]);
   const [customCategories, setCustomCategories] = useState<StoredCategory[]>([]);
   const [banners, setBanners] = useState<StoredBanner[]>([]);
   const [site, setSite] = useState<SiteSettings>(DEFAULT_SETTINGS);
@@ -256,9 +259,10 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   // Load products added from the admin panel.
   useEffect(() => {
     let active = true;
-    fetchStoredProducts()
-      .then((list) => {
+    Promise.all([fetchStoredProducts(), fetchHiddenDemos()])
+      .then(([list, hidden]) => {
         if (!active) return;
+        setHiddenDemoIds(hidden);
         const mapped = list
           .map(storedToProduct)
           .filter((p): p is Product => p !== null);
@@ -274,8 +278,11 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   }, []);
 
   const products = useMemo(
-    () => [...PRODUCTS, ...customProducts],
-    [customProducts],
+    () => [
+      ...PRODUCTS.filter((p) => !hiddenDemoIds.includes(`demo-${p.slug}`)),
+      ...customProducts,
+    ],
+    [customProducts, hiddenDemoIds],
   );
 
   // Subscribe to Firebase auth state.
@@ -630,6 +637,7 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       view,
       wishlistOnly,
       products,
+      hiddenDemoIds,
       catalogReady,
       customCategories,
       banners,
@@ -677,6 +685,7 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       view,
       wishlistOnly,
       products,
+      hiddenDemoIds,
       catalogReady,
       customCategories,
       banners,

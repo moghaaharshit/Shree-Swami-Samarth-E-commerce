@@ -9,6 +9,7 @@ import {
   type StoredCategory,
 } from "@/lib/categories";
 import { fetchStoredProducts, storedToProduct, uploadProductImage } from "@/lib/products";
+import { fetchHiddenDemos, hideDemo } from "@/lib/demoState";
 import { CATEGORIES, PRODUCTS } from "@/data/site";
 
 type ProductOption = { slug: string; name: string; image: string };
@@ -27,12 +28,14 @@ const DEMO_CATEGORIES: StoredCategory[] = CATEGORIES.map((c) => ({
 
 export default function AdminCategories() {
   const [categories, setCategories] = useState<StoredCategory[]>([]);
+  const [hiddenDemos, setHiddenDemos] = useState<string[]>([]);
   const [productOptions, setProductOptions] = useState<ProductOption[]>([]);
   const [loading, setLoading] = useState(false);
   const [listError, setListError] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<StoredCategory | null>(null);
+  const [editingDemoId, setEditingDemoId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -45,16 +48,23 @@ export default function AdminCategories() {
     setLoading(true);
     setListError("");
     try {
-      const [cats, stored] = await Promise.all([
+      const [cats, stored, hidden] = await Promise.all([
         fetchStoredCategories(),
         fetchStoredProducts(),
+        fetchHiddenDemos(),
       ]);
-      setCategories(cats.length > 0 ? cats : DEMO_CATEGORIES);
+      setHiddenDemos(hidden);
+      setCategories([
+        ...cats,
+        ...DEMO_CATEGORIES.filter((c) => !hidden.includes(c.id ?? "")),
+      ]);
       const storedOptions: ProductOption[] = stored
         .map(storedToProduct)
         .filter((p): p is NonNullable<typeof p> => p !== null)
         .map((p) => ({ slug: p.slug, name: p.name.mr, image: p.image }));
-      const staticOptions: ProductOption[] = PRODUCTS.map((p) => ({
+      const staticOptions: ProductOption[] = PRODUCTS.filter(
+        (p) => !hidden.includes(`demo-${p.slug}`),
+      ).map((p) => ({
         slug: p.slug,
         name: `${p.name.mr}${p.line2 ? ` ${p.line2.mr}` : ""}`,
         image: p.image,
@@ -80,6 +90,7 @@ export default function AdminCategories() {
     setFormError("");
     setUploading(false);
     setSaving(false);
+    setEditingDemoId(null);
   };
 
   const openForm = () => {
@@ -89,8 +100,10 @@ export default function AdminCategories() {
   };
 
   const openEdit = (item: StoredCategory) => {
+    const isDemo = Boolean(item.id?.startsWith("demo-"));
     resetForm();
-    setEditing(item.id?.startsWith("demo-") ? null : item);
+    setEditing(isDemo ? null : item);
+    setEditingDemoId(isDemo ? item.id ?? null : null);
     setName(item.name ?? "");
     setImageUrl(item.image ?? "");
     setSelectedSlugs([...(item.productSlugs ?? [])]);
@@ -162,6 +175,9 @@ export default function AdminCategories() {
         await updateStoredCategory(editing.id, payload);
       } else {
         await addStoredCategory(payload);
+        if (editingDemoId) {
+          await hideDemo(editingDemoId);
+        }
       }
       await loadAll();
       setFormOpen(false);
@@ -179,13 +195,24 @@ export default function AdminCategories() {
     if (!item.id) return;
     if (!window.confirm(`"${item.name}" श्रेणी काढायची आहे का?`)) return;
     try {
-      await deleteStoredCategory(item.id);
-      setCategories((prev) => prev.filter((c) => c.id !== item.id));
+      if (item.id.startsWith("demo-")) {
+        await hideDemo(item.id);
+        setHiddenDemos((prev) => [...prev, item.id as string]);
+      } else {
+        await deleteStoredCategory(item.id);
+        setCategories((prev) => prev.filter((c) => c.id !== item.id));
+      }
     } catch (err) {
       console.error(err);
       setListError("श्रेणी काढली गेली नाही");
     }
   };
+
+  const hidden = new Set(hiddenDemos);
+  const allCategories = [
+    ...categories,
+    ...DEMO_CATEGORIES.filter((d) => !hidden.has(d.id ?? "")),
+  ];
 
   const productNameBySlug = (slug: string) =>
     productOptions.find((p) => p.slug === slug)?.name ?? slug;
@@ -211,18 +238,15 @@ export default function AdminCategories() {
 
       {listError && <p className="admin-error">{listError}</p>}
 
-      {categories.length === 0 && !loading && (
+      {allCategories.length === 0 && !loading && (
         <div className="admin-empty">
           <span className="admin-empty-icon">💡</span>
-          <p>
-            अजून कस्टम श्रेणी जोडलेली नाही. खाली डेमो श्रेणी दिसत आहेत — तुम्ही त्यांना Edit
-            करून सेव्ह करू शकता.
-          </p>
+          <p>कोणतीही श्रेणी नाही. ➕ Add Category वर क्लिक करून नवीन श्रेणी जोडा.</p>
         </div>
       )}
 
       <div className="admin-orders">
-        {categories.map((cat) => {
+        {allCategories.map((cat) => {
           const isDemo = Boolean(cat.id?.startsWith("demo-"));
           return (
           <div
@@ -258,15 +282,13 @@ export default function AdminCategories() {
               >
                 ✏️ Edit
               </button>
-              {!isDemo && (
-                <button
-                  type="button"
-                  className="btn btn-outline admin-product-delete"
-                  onClick={() => handleDelete(cat)}
-                >
-                  🗑️ Delete
-                </button>
-              )}
+              <button
+                type="button"
+                className="btn btn-outline admin-product-delete"
+                onClick={() => handleDelete(cat)}
+              >
+                🗑️ Delete
+              </button>
             </div>
           </div>
           );
