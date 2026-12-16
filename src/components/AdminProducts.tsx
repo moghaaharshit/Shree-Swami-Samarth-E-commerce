@@ -15,10 +15,39 @@ import {
   type StoredCategory,
 } from "@/lib/categories";
 import { formatINR } from "@/lib/utils";
+import { CATEGORIES, PRODUCTS } from "@/data/site";
 
 type SizeRow = { label: string; price: string };
 
 const emptySizes = (): SizeRow[] => [{ label: "", price: "" }];
+
+/** Default (demo) products shown when no custom product is added yet. */
+const DEMO_PRODUCTS: StoredProduct[] = PRODUCTS.map((p) => ({
+  id: `demo-${p.slug}`,
+  slug: p.slug,
+  name: `${p.name.mr}${p.line2 ? ` ${p.line2.mr}` : ""}`,
+  description: p.description.mr,
+  image: p.image,
+  images: p.images && p.images.length > 0 ? p.images : [p.image],
+  sizes: p.variants.map((v) => ({
+    label:
+      v.label ??
+      (v.pieces ? `${v.pieces} पीस` : v.weightGrams ? `${v.weightGrams} ग्रॅम` : v.id),
+    price: v.price,
+  })),
+}));
+
+/** Default (demo) categories shown when no custom category is added yet. */
+const DEMO_CATEGORIES: StoredCategory[] = CATEGORIES.map((c) => ({
+  id: `demo-${c.slug}`,
+  slug: c.slug,
+  name: `${c.name.mr}${c.line2 ? ` ${c.line2.mr}` : ""}`,
+  image: c.image,
+  productSlugs:
+    c.filter === "gowcha"
+      ? PRODUCTS.filter((p) => p.groups.includes("gowcha")).map((p) => p.slug)
+      : [c.filter.replace("item:", "")],
+}));
 
 export default function AdminProducts() {
   const [products, setProducts] = useState<StoredProduct[]>([]);
@@ -46,7 +75,7 @@ export default function AdminProducts() {
         fetchStoredCategories(),
       ]);
       setProducts(data);
-      setCategories(cats);
+      setCategories(cats.length > 0 ? cats : DEMO_CATEGORIES);
     } catch (err) {
       console.error(err);
       setListError("उत्पादने लोड झाली नाहीत");
@@ -78,7 +107,7 @@ export default function AdminProducts() {
 
   const openEdit = (item: StoredProduct) => {
     resetForm();
-    setEditing(item);
+    setEditing(item.id?.startsWith("demo-") ? null : item);
     setName(item.name ?? "");
     setDescription(item.description ?? "");
     setCategorySlug(item.categorySlug ?? "");
@@ -168,7 +197,9 @@ export default function AdminProducts() {
 
     setSaving(true);
     try {
-      const chosenCategory = categories.find((c) => c.slug === categorySlug);
+      const chosenCategory = categories.find(
+        (c) => c.slug === categorySlug && !c.id?.startsWith("demo-"),
+      );
       const payload = {
         name: name.trim(),
         description: description.trim(),
@@ -235,20 +266,28 @@ export default function AdminProducts() {
 
       {products.length === 0 && !loading && (
         <div className="admin-empty">
-          <span className="admin-empty-icon">🛍️</span>
-          <p>अजून कोणतेही उत्पादन जोडलेले नाही.</p>
+          <span className="admin-empty-icon">💡</span>
+          <p>
+            अजून कस्टम उत्पादन जोडलेले नाही. खाली डेमो उत्पादने दिसत आहेत — तुम्ही त्यांना
+            Edit करून सेव्ह करू शकता.
+          </p>
         </div>
       )}
 
       <div className="admin-orders">
-        {products.map((item) => (
+        {(products.length > 0 ? products : DEMO_PRODUCTS).map((item) => {
+          const isDemo = Boolean(item.id?.startsWith("demo-"));
+          return (
           <div className="admin-order-card admin-product-card" key={item.id ?? item.slug}>
             <div className="admin-product-thumb">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={item.image} alt={item.name} />
             </div>
             <div className="admin-product-info">
-              <h3 className="admin-product-name">{item.name}</h3>
+              <h3 className="admin-product-name">
+                {isDemo && <span className="admin-demo-tag">डेमो</span>}
+                {item.name}
+              </h3>
               {item.description && (
                 <p className="admin-product-desc">{item.description}</p>
               )}
@@ -276,16 +315,19 @@ export default function AdminProducts() {
               >
                 ✏️ Edit
               </button>
-              <button
-                type="button"
-                className="btn btn-outline admin-product-delete"
-                onClick={() => handleDelete(item)}
-              >
-                🗑️ Delete
-              </button>
+              {!isDemo && (
+                <button
+                  type="button"
+                  className="btn btn-outline admin-product-delete"
+                  onClick={() => handleDelete(item)}
+                >
+                  🗑️ Delete
+                </button>
+              )}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {formOpen && (

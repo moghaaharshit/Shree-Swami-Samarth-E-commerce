@@ -9,9 +9,21 @@ import {
   type StoredCategory,
 } from "@/lib/categories";
 import { fetchStoredProducts, storedToProduct, uploadProductImage } from "@/lib/products";
-import { PRODUCTS } from "@/data/site";
+import { CATEGORIES, PRODUCTS } from "@/data/site";
 
 type ProductOption = { slug: string; name: string; image: string };
+
+/** Default (demo) categories shown when no custom category is added yet. */
+const DEMO_CATEGORIES: StoredCategory[] = CATEGORIES.map((c) => ({
+  id: `demo-${c.slug}`,
+  slug: c.slug,
+  name: `${c.name.mr}${c.line2 ? ` ${c.line2.mr}` : ""}`,
+  image: c.image,
+  productSlugs:
+    c.filter === "gowcha"
+      ? PRODUCTS.filter((p) => p.groups.includes("gowcha")).map((p) => p.slug)
+      : [c.filter.replace("item:", "")],
+}));
 
 export default function AdminCategories() {
   const [categories, setCategories] = useState<StoredCategory[]>([]);
@@ -37,7 +49,7 @@ export default function AdminCategories() {
         fetchStoredCategories(),
         fetchStoredProducts(),
       ]);
-      setCategories(cats);
+      setCategories(cats.length > 0 ? cats : DEMO_CATEGORIES);
       const storedOptions: ProductOption[] = stored
         .map(storedToProduct)
         .filter((p): p is NonNullable<typeof p> => p !== null)
@@ -78,7 +90,7 @@ export default function AdminCategories() {
 
   const openEdit = (item: StoredCategory) => {
     resetForm();
-    setEditing(item);
+    setEditing(item.id?.startsWith("demo-") ? null : item);
     setName(item.name ?? "");
     setImageUrl(item.image ?? "");
     setSelectedSlugs([...(item.productSlugs ?? [])]);
@@ -201,13 +213,18 @@ export default function AdminCategories() {
 
       {categories.length === 0 && !loading && (
         <div className="admin-empty">
-          <span className="admin-empty-icon">🗂️</span>
-          <p>अजून कोणतीही श्रेणी जोडलेली नाही.</p>
+          <span className="admin-empty-icon">💡</span>
+          <p>
+            अजून कस्टम श्रेणी जोडलेली नाही. खाली डेमो श्रेणी दिसत आहेत — तुम्ही त्यांना Edit
+            करून सेव्ह करू शकता.
+          </p>
         </div>
       )}
 
       <div className="admin-orders">
-        {categories.map((cat) => (
+        {categories.map((cat) => {
+          const isDemo = Boolean(cat.id?.startsWith("demo-"));
+          return (
           <div
             className="admin-order-card admin-product-card"
             key={cat.id ?? cat.slug}
@@ -217,7 +234,10 @@ export default function AdminCategories() {
               <img src={cat.image} alt={cat.name} />
             </div>
             <div className="admin-product-info">
-              <h3 className="admin-product-name">{cat.name}</h3>
+              <h3 className="admin-product-name">
+                {isDemo && <span className="admin-demo-tag">डेमो</span>}
+                {cat.name}
+              </h3>
               <div className="admin-product-sizes">
                 {cat.productSlugs.length === 0 ? (
                   <span className="admin-product-hint">कोणतेही उत्पादन निवडलेले नाही</span>
@@ -238,16 +258,19 @@ export default function AdminCategories() {
               >
                 ✏️ Edit
               </button>
-              <button
-                type="button"
-                className="btn btn-outline admin-product-delete"
-                onClick={() => handleDelete(cat)}
-              >
-                🗑️ Delete
-              </button>
+              {!isDemo && (
+                <button
+                  type="button"
+                  className="btn btn-outline admin-product-delete"
+                  onClick={() => handleDelete(cat)}
+                >
+                  🗑️ Delete
+                </button>
+              )}
             </div>
           </div>
-        ))}
+          );
+        })}
       </div>
 
       {formOpen && (
