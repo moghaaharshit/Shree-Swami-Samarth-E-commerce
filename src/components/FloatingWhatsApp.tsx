@@ -4,9 +4,9 @@ import { WhatsAppIcon } from "@/components/Icons";
 import { useStore } from "@/components/StoreProvider";
 
 export default function FloatingWhatsApp() {
-  const { site } = useStore();
+  const { site, t } = useStore();
   const link = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
-    `नमस्कार, मला ${site.name} च्या उत्पादनांबद्दल माहिती हवी आहे.`,
+    t.floating.whatsappMsg.replace("{0}", site.name),
   )}`;
   return (
     <a
@@ -14,7 +14,7 @@ export default function FloatingWhatsApp() {
       href={link}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="WhatsApp वर संपर्क करा"
+      aria-label={t.floating.aria}
     >
       <WhatsAppIcon />
       <span className="floating-wa-pulse" aria-hidden="true" />

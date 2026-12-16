@@ -23,7 +23,9 @@ export default function About() {
   const whatsappLink = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
     t.about.whatsappMsg.replace("{0}", site.name),
   )}`;
-  const placeLabel = site.addressLines.slice(1).filter(Boolean).join(", ") || site.name;
+  const customPlace = site.addressLines.slice(1).filter(Boolean).join(", ");
+  const placeLabel =
+    lang === "mr" ? customPlace || site.name : t.brand.sub;
   const brandName = lang === "en" ? site.nameEn || t.brand.legal : site.name;
   return (
     <section className="about-section" id="about" aria-labelledby="about-title">

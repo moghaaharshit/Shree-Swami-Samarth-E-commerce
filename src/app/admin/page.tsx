@@ -132,7 +132,7 @@ export default function AdminPage() {
 
   const handleDeleteOrder = async (order: Order) => {
     if (!order.id) return;
-    if (!window.confirm(`ऑर्डर #${order.id} डेटाबेसवरून कायमचा काढायचा आहे का?`)) return;
+    if (!window.confirm(`Delete order #${order.id} from the database permanently?`)) return;
     setError("");
     setDeletingId(order.id);
     try {

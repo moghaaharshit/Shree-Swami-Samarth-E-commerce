@@ -57,12 +57,15 @@ export default function Header() {
   const tr = {
     signIn: lang === "en" ? "Sign In" : lang === "hi" ? "साइन इन" : "साइन इन",
     signOut: lang === "en" ? "Sign Out" : lang === "hi" ? "साइन आउट" : "साइन आउट",
-    myOrders: lang === "en" ? "My Orders" : lang === "hi" ? "मेरे ऑर्डर" : "माझे ऑर्डर",
+    myOrders: t.orders.title,
     profile: lang === "en" ? "Profile" : lang === "hi" ? "प्रोफ़ाइल" : "प्रोफाइल",
     orders: lang === "en" ? "Orders" : lang === "hi" ? "ऑर्डर" : "ऑर्डर",
-    signInFail: lang === "en" ? "Sign in failed" : lang === "hi" ? "साइन इन असफल" : "साइन इन अयशस्वी",
+    signInFail: t.common.signInFail,
     wrongCode: lang === "en" ? "Wrong code" : lang === "hi" ? "गलत कोड" : "चुकीचा कोड",
   };
+  const customPlace = site.addressLines.slice(1).filter(Boolean).join(", ");
+  const placeText = lang === "mr" ? customPlace || t.brand.sub : t.brand.sub;
+  const brandTitle = lang === "en" ? site.nameEn || site.name : site.name;
 
   const router = useRouter();
   const pathname = usePathname();
@@ -290,7 +293,7 @@ export default function Header() {
             <span className="topbar-divider" aria-hidden="true" />
             <span className="topbar-item topbar-location">
               <MapPinIcon />
-              <span>{site.addressLines.slice(1).filter(Boolean).join(", ") || site.name}</span>
+              <span>{placeText}</span>
             </span>
           </div>
           <div className="topbar-item topbar-delivery">
@@ -318,21 +321,19 @@ export default function Header() {
                 goHome();
               }
             }}
-            aria-label={`${site.name} – मुख्यपृष्ठ`}
+            aria-label={`${brandTitle} – ${t.common.home}`}
           >
             <Image
               src="/images/logo-cow.png"
-              alt={`${site.name} लोगो – गोमाता`}
+              alt={t.brand.logoAlt}
               width={112}
               height={84}
               priority
               className="brand-logo"
             />
             <span className="brand-text">
-              <span className="brand-title">{site.name}</span>
-              <span className="brand-sub">
-                {site.addressLines.slice(1).filter(Boolean).join(", ") || site.tagline}
-              </span>
+              <span className="brand-title">{brandTitle}</span>
+              <span className="brand-sub">{placeText}</span>
             </span>
           </a>
 
@@ -440,7 +441,7 @@ export default function Header() {
               type="button"
               className={`icon-action${wishlistOnly ? " is-active" : ""}`}
               onClick={toggleWishlistView}
-              aria-label={`आवडते उत्पादन${wishlist.length ? ` (${wishlist.length})` : ""}`}
+              aria-label={`${t.header.wishlistAria}${wishlist.length ? ` (${wishlist.length})` : ""}`}
               aria-pressed={wishlistOnly}
             >
               <span className="icon-action-glyph">
@@ -458,7 +459,7 @@ export default function Header() {
               type="button"
               className="icon-action icon-action-cart"
               onClick={openCart}
-              aria-label={`कार्ट उघडा, ${cartCount} वस्तू`}
+              aria-label={`${t.header.cartAria} (${cartCount})`}
             >
               <span className="icon-action-glyph">
                 <CartIcon />
@@ -649,7 +650,7 @@ export default function Header() {
           <div className="mobile-menu-head">
             <span className="mobile-menu-brand">
               <CowIcon />
-              {site.name}
+              {brandTitle}
             </span>
             <button
               ref={closeButtonRef}
@@ -755,7 +756,7 @@ export default function Header() {
         </div>
       )}
       {/* Mobile bottom bar */}
-      <nav className="mobile-bottom-bar" aria-label="मोबाइल नेव्हिगेशन">
+      <nav className="mobile-bottom-bar" aria-label={t.header.mobileMenu}>
         <button type="button" className="mbb-item" onClick={goHome} aria-label={t.nav.home}>
           <HomeIcon />
           <span>{t.nav.home}</span>
@@ -799,7 +800,7 @@ export default function Header() {
                     router.push("/orders");
                   }}
                 >
-                  माझे ऑर्डर
+                  {tr.myOrders}
                 </button>
                 <button
                   type="button"
@@ -809,7 +810,7 @@ export default function Header() {
                     signOutUser().catch(() => {});
                   }}
                 >
-                  साइन आउट
+                  {tr.signOut}
                 </button>
               </div>
             )}

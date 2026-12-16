@@ -24,6 +24,7 @@ import {
 import { subscribeAuth, signInWithGoogle as firebaseSignIn, signOutUser as firebaseSignOut, type AuthUser } from "@/lib/auth";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
+import { fill, productName } from "@/i18n/format";
 
 export type CartLine = {
   id: string;
@@ -100,14 +101,7 @@ const LANG_STORAGE_KEY = "sss-lang";
 
 const StoreContext = createContext<StoreValue | null>(null);
 
-const GROUP_LABELS: Record<string, string> = {
-  gomay: "गोमय उत्पादने",
-  ghee: "गायीचे तूप",
-  puja: "धार्मिक साहित्य",
-  gowcha: "गोवऱ्या",
-  sheni: "शेणी",
-  chappal: "गोमय चप्पल",
-};
+
 
 function isGroupKey(value: string): value is GroupKey {
   return (
@@ -376,7 +370,7 @@ export function StoreProvider({ children, initialView = "featured" }: { children
         try {
           await firebaseSignIn();
         } catch {
-          showToast("साइन इन अयशस्वी");
+          showToast(t.common.signInFail);
           return;
         }
       }
@@ -397,14 +391,15 @@ export function StoreProvider({ children, initialView = "featured" }: { children
         return [...prev, { id, slug: product.slug, variantIndex: safeIndex, qty }];
       });
       // Attractive fly-to-cart animation, then open drawer.
-      setFlyingItem({ image: product.image, name: product.name.mr });
+      const name = productName(product, lang);
+      setFlyingItem({ image: product.image, name });
       window.setTimeout(() => {
         setFlyingItem(null);
         setCartOpen(true);
       }, 1150);
-      showToast(`${product.name.mr} कार्टमध्ये जोडले`);
+      showToast(fill(t.products.addedToast, name));
     },
-    [showToast, user, firebaseSignIn],
+    [showToast, user, firebaseSignIn, lang, t],
   );
 
   const updateQty = useCallback((id: string, delta: number) => {
@@ -425,21 +420,22 @@ export function StoreProvider({ children, initialView = "featured" }: { children
 
   const clearCart = useCallback(() => {
     setCart([]);
-    showToast("कार्ट रिकामे केले");
-  }, [showToast]);
+    showToast(t.cart.cleared);
+  }, [showToast, t]);
 
   const toggleWishlist = useCallback(
     (slug: string) => {
       const exists = wishlist.includes(slug);
       const product = products.find((p) => p.slug === slug);
       setWishlist(exists ? wishlist.filter((s) => s !== slug) : [...wishlist, slug]);
+      const name = product ? productName(product, lang) : t.products.allLabel;
       showToast(
         exists
-          ? `${product?.name.mr ?? "उत्पादन"} आवडत्यांमधून काढले`
-          : `${product?.name.mr ?? "उत्पादन"} आवडत्यांमध्ये जोडले`,
+          ? fill(t.products.wishRemovedToast, name)
+          : fill(t.products.wishAddedToast, name),
       );
     },
-    [showToast, wishlist, products],
+    [showToast, wishlist, products, lang, t],
   );
 
   const cartDetails = useMemo<CartDetail[]>(() => {
@@ -551,9 +547,15 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       list = list.filter((p) =>
         [
           p.name.mr,
+          p.name.hi,
+          p.name.en,
           p.line2?.mr ?? "",
+          p.line2?.hi ?? "",
+          p.line2?.en ?? "",
           p.groups.join(" "),
           p.description.mr,
+          p.description.hi,
+          p.description.en,
           p.keywords.join(" "),
           p.variants.map((v) => v.id).join(" "),
         ]
@@ -590,20 +592,22 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   );
 
   const activeFilterLabel = useMemo(() => {
-    if (query.trim()) return `“${query.trim()}” साठीची उत्पादने`;
-    if (wishlistOnly) return "तुमची आवडती उत्पादने";
+    if (query.trim()) return fill(t.products.queryResults, query.trim());
+    if (wishlistOnly) return t.products.wishlistLabel;
     if (group.startsWith("item:")) {
       const product = products.find((p) => p.slug === group.slice(5));
-      return product?.name.mr ?? "उत्पादने";
+      return product ? productName(product, lang) : t.products.allLabel;
     }
     if (group.startsWith("cat:")) {
       const category = customCategories.find((c) => c.slug === group.slice(4));
-      return category?.name ?? "उत्पादने";
+      return category?.name ?? t.products.allLabel;
     }
-    if (group !== "all") return GROUP_LABELS[group] ?? "उत्पादने";
-    if (view === "all") return "सर्व उत्पादने";
-    return "लोकप्रिय उत्पादने";
-  }, [group, query, view, wishlistOnly, products, customCategories]);
+    if (group !== "all" && isGroupKey(group)) {
+      return t.products.groupLabels[group];
+    }
+    if (view === "all") return t.products.allLabel;
+    return t.products.featuredLabel;
+  }, [group, query, view, wishlistOnly, products, customCategories, t, lang]);
 
   const value = useMemo<StoreValue>(
     () => ({
@@ -712,4 +716,9 @@ export function useStore(): StoreValue {
   const ctx = useContext(StoreContext);
   if (!ctx) throw new Error("useStore must be used inside StoreProvider");
   return ctx;
+}
+
+/** Like useStore, but returns null outside StoreProvider (admin panel). */
+export function useOptionalStore(): StoreValue | null {
+  return useContext(StoreContext);
 }

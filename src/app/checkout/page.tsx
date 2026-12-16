@@ -8,8 +8,9 @@ import Footer from "@/components/Footer";
 import CartDrawer from "@/components/CartDrawer";
 import FlyToCart from "@/components/FlyToCart";
 import Toast from "@/components/Toast";
-import { placeOrder, variantLabelFor } from "@/lib/orders";
+import { placeOrder } from "@/lib/orders";
 import { formatINR } from "@/lib/utils";
+import { fill, productName, variantLabel } from "@/i18n/format";
 import { CartIcon, PhoneIcon, MapPinIcon } from "@/components/Icons";
 
 type BuyNow = { slug: string; variantIndex: number; qty: number };
@@ -37,6 +38,8 @@ function CheckoutInner() {
     signInWithGoogle,
     products,
     catalogReady,
+    lang,
+    t,
   } = useStore();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -76,6 +79,13 @@ function CheckoutInner() {
     [buyNow, products],
   );
 
+  const labelFor = (
+    variant: { label?: string } & Parameters<typeof variantLabel>[0],
+  ) => {
+    const hasCustomLabel = typeof variant.label === "string" && variant.label.length > 0;
+    return hasCustomLabel ? (variant.label as string) : variantLabel(variant, lang, t);
+  };
+
   const buyItem = useMemo<CheckoutItem | null>(() => {
     if (!buyNow || !buyProduct) return null;
     const safeIndex =
@@ -88,28 +98,30 @@ function CheckoutInner() {
     return {
       key: `buy-${buyProduct.slug}-${safeIndex}`,
       slug: buyProduct.slug,
-      name: `${buyProduct.name.mr}${buyProduct.line2 ? ` ${buyProduct.line2.mr}` : ""}`,
+      name: productName(buyProduct, lang),
       variantId: variant.id,
-      variantLabel: variantLabelFor(buyProduct, variant),
+      variantLabel: labelFor(variant),
       price: variant.price,
       qty,
       lineTotal: variant.price * qty,
     };
-  }, [buyNow, buyProduct]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [buyNow, buyProduct, lang, t]);
 
   const items = useMemo<CheckoutItem[]>(() => {
     if (isBuyNow) return buyItem ? [buyItem] : [];
     return cartDetails.map(({ line, product, variant }) => ({
       key: line.id,
       slug: product.slug,
-      name: `${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""}`,
+      name: productName(product, lang),
       variantId: variant.id,
-      variantLabel: variantLabelFor(product, variant),
+      variantLabel: labelFor(variant),
       price: variant.price,
       qty: line.qty,
       lineTotal: variant.price * line.qty,
     }));
-  }, [isBuyNow, buyItem, cartDetails]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isBuyNow, buyItem, cartDetails, lang, t]);
 
   const total = useMemo(
     () => (isBuyNow ? (buyItem?.lineTotal ?? 0) : cartTotal),
@@ -125,7 +137,7 @@ function CheckoutInner() {
 
   const handleUseLocation = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
-      showToast("लोकेशन सपोर्ट नाही");
+      showToast(t.checkout.locationError);
       return;
     }
     setLocating(true);
@@ -135,12 +147,12 @@ function CheckoutInner() {
         const link = `https://www.google.com/maps?q=${latitude},${longitude}`;
         setLocationLink(link);
         setLocating(false);
-        showToast("लोकेशन मिळाले");
+        showToast(t.checkout.locationAppended);
       },
       (err) => {
         console.error(err);
         setLocating(false);
-        showToast("लोकेशन मिळाले नाही");
+        showToast(t.checkout.locationError);
       },
       { enableHighAccuracy: true, timeout: 10000 },
     );
@@ -152,16 +164,24 @@ function CheckoutInner() {
       try {
         await signInWithGoogle();
       } catch {
-        showToast("साइन इन अयशस्वी");
+        showToast(t.common.signInFail);
         return;
       }
     }
     if (!hasItems) {
-      showToast(isBuyNow ? "उत्पादन सापडले नाही" : "कार्ट रिकामे आहे");
+      showToast(isBuyNow ? t.product.notFoundTitle : t.checkout.errCart);
       return;
     }
-    if (!fullName.trim() || !phone.trim() || !address.trim()) {
-      showToast("कृपया सर्व माहिती भरा");
+    if (!fullName.trim()) {
+      showToast(t.checkout.errName);
+      return;
+    }
+    if (!phone.trim()) {
+      showToast(t.checkout.errPhone);
+      return;
+    }
+    if (!address.trim()) {
+      showToast(t.checkout.errAddress);
       return;
     }
     setSubmitting(true);
@@ -196,10 +216,10 @@ function CheckoutInner() {
         clearCart();
       }
       setPlaced(true);
-      showToast("ऑर्डर यशस्वीरित्या झाला");
+      showToast(t.order.confirmedTitle);
     } catch (err) {
       console.error(err);
-      showToast("ऑर्डर झाला नाही, पुन्हा प्रयत्न करा");
+      showToast(t.orders.error);
     } finally {
       setSubmitting(false);
     }
@@ -208,7 +228,7 @@ function CheckoutInner() {
   if (!buyChecked || buyLoading) {
     return (
       <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
-        <p>लोड होत आहे...</p>
+        <p>{t.common.loading}</p>
       </div>
     );
   }
@@ -222,18 +242,16 @@ function CheckoutInner() {
             <path className="success-tick-check" fill="none" d="M14 27 l8 8 l16 -18" />
           </svg>
         </div>
-        <h1 className="success-title">ऑर्डर यशस्वी!</h1>
+        <h1 className="success-title">{t.order.confirmedTitle}</h1>
         <p className="success-sub">
-          तुमचा ऑर्डर नंबर: <strong>{orderId}</strong>
+          {t.order.idLabel}: <strong>{orderId}</strong>
         </p>
-        <p className="success-sub">
-          आम्ही लवकरच तुमच्याशी संपर्क साधू. धन्यवाद!
-        </p>
+        <p className="success-sub">{t.order.confirmedText}</p>
         <button
           className="btn btn-primary"
           onClick={() => router.push("/")}
         >
-          मुख्यपृष्ठावर जा
+          {t.order.homeBtn}
         </button>
       </div>
     );
@@ -243,20 +261,20 @@ function CheckoutInner() {
     if (isBuyNow) {
       return (
         <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
-          <h1>उत्पादन सापडले नाही</h1>
-          <p>हे उत्पादन आता उपलब्ध नाही.</p>
+          <h1>{t.product.notFoundTitle}</h1>
+          <p>{t.product.notFoundText}</p>
           <button className="btn btn-primary" onClick={() => router.push("/")}>
-            उत्पादने पहा
+            {t.product.backToProducts}
           </button>
         </div>
       );
     }
     return (
       <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
-        <h1>कार्ट रिकामे आहे</h1>
-        <p>खरेदी करण्यासाठी प्रथम उत्पादने जोडा.</p>
+        <h1>{t.checkout.emptyTitle}</h1>
+        <p>{t.checkout.emptyText}</p>
         <button className="btn btn-primary" onClick={() => router.push("/")}>
-          उत्पादने पहा
+          {t.checkout.browse}
         </button>
       </div>
     );
@@ -264,53 +282,55 @@ function CheckoutInner() {
 
   return (
     <div className="container checkout-container">
-      <h1 className="checkout-title">चेकआउट</h1>
-      {isBuyNow && (
-        <p className="checkout-buy-now-note">थेट खरेदी – फक्त हेच उत्पादन ऑर्डर होईल.</p>
-      )}
+      <h1 className="checkout-title">{t.checkout.title}</h1>
+      <p className="checkout-lead">{t.checkout.lead}</p>
       {!user && (
         <div className="auth-notice">
-          <p>ऑर्डर करण्यासाठी Google ने साइन इन करा.</p>
-          <button type="button" className="btn btn-primary" onClick={() => signInWithGoogle().catch(() => showToast("साइन इन अयशस्वी"))}>
-            Continue with Google
+          <p>{t.common.signInRequired}</p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => signInWithGoogle().catch(() => showToast(t.common.signInFail))}
+          >
+            {t.common.continueGoogle}
           </button>
         </div>
       )}
       <div className="checkout-grid">
         <form className="checkout-form" onSubmit={handleSubmit}>
           <div className="form-field">
-            <label htmlFor="fullName">पूर्ण नाव</label>
+            <label htmlFor="fullName">{t.checkout.nameLabel}</label>
             <input
               id="fullName"
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="तुमचे पूर्ण नाव"
+              placeholder={t.checkout.namePlaceholder}
               required
             />
           </div>
           <div className="form-field">
             <label htmlFor="phone">
-              <PhoneIcon /> फोन नंबर
+              <PhoneIcon /> {t.checkout.phoneLabel}
             </label>
             <input
               id="phone"
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="10 अंकी फोन नंबर"
+              placeholder={t.checkout.phonePlaceholder}
               required
             />
           </div>
           <div className="form-field">
             <label htmlFor="address">
-              <MapPinIcon /> संपूर्ण पत्ता
+              <MapPinIcon /> {t.checkout.addressLabel}
             </label>
             <textarea
               id="address"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="घर नंबर, रस्ता, गाव/शहर, जिल्हा, राज्य, पिनकोड"
+              placeholder={t.checkout.addressPlaceholder}
               rows={4}
               required
             />
@@ -320,7 +340,7 @@ function CheckoutInner() {
               onClick={handleUseLocation}
               disabled={locating}
             >
-              {locating ? "लोकेशन मिळवत आहे..." : "📍 माझे लोकेशन वापरा"}
+              📍 {locating ? t.checkout.locating : t.checkout.useLocation}
             </button>
             {locationLink && (
               <p className="location-link">
@@ -329,7 +349,7 @@ function CheckoutInner() {
             )}
           </div>
           <div className="form-field">
-            <label>पेमेंट पद्धत</label>
+            <label>{t.checkout.paymentTitle}</label>
             <div className="payment-options">
               <label className={`payment-option${paymentMethod === "cod" ? " is-active" : ""}`}>
                 <input
@@ -339,7 +359,7 @@ function CheckoutInner() {
                   checked={paymentMethod === "cod"}
                   onChange={() => setPaymentMethod("cod")}
                 />
-                <span>कॅश ऑन डिलिव्हरी (COD)</span>
+                <span>{t.checkout.codTitle}</span>
               </label>
               <label className={`payment-option${paymentMethod === "online" ? " is-active" : ""}`}>
                 <input
@@ -349,7 +369,7 @@ function CheckoutInner() {
                   checked={paymentMethod === "online"}
                   onChange={() => setPaymentMethod("online")}
                 />
-                <span>ऑनलाइन पेमेंट</span>
+                <span>{t.checkout.onlineTitle}</span>
               </label>
             </div>
           </div>
@@ -358,12 +378,12 @@ function CheckoutInner() {
             className="btn btn-primary btn-block"
             disabled={submitting}
           >
-            {submitting ? "प्लेस होत आहे..." : "ऑर्डर प्लेस करा"}
+            {submitting ? t.checkout.placing : t.checkout.placeOrder}
           </button>
         </form>
 
         <aside className="checkout-summary">
-          <h2>ऑर्डर सारांश</h2>
+          <h2>{t.checkout.summaryTitle}</h2>
           <ul className="checkout-items">
             {items.map((it) => (
               <li key={it.key}>
@@ -375,11 +395,14 @@ function CheckoutInner() {
             ))}
           </ul>
           <div className="checkout-total">
-            <span>एकूण</span>
+            <span>{t.checkout.total}</span>
             <strong>₹{formatINR(total)}</strong>
           </div>
           <p className="checkout-note">
-            {itemCount} वस्तू • डिलिव्हरी शुल्क फोनवर कळवले जाईल.
+            {fill(t.checkout.itemsCount, itemCount)} • {t.checkout.shippingNote}
+          </p>
+          <p className="checkout-note">
+            <CartIcon /> {t.checkout.secureNote}
           </p>
         </aside>
       </div>

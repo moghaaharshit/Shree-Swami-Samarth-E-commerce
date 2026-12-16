@@ -16,6 +16,11 @@ import { pick } from "@/i18n/config";
 export default function Footer() {
   const { showGroup, showAll, site, lang, t } = useStore();
   const year = new Date().getFullYear();
+  const brandTitle = lang === "en" ? site.nameEn || site.name : site.name;
+  const brandDesc = lang === "mr" ? site.description : t.brand.description;
+  const placeText = lang === "mr"
+    ? site.addressLines.slice(1).filter(Boolean).join(", ") || t.brand.sub
+    : t.brand.sub;
   const whatsappLink = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
     t.footer.whatsappMsg.replace("{0}", site.name),
   )}`;
@@ -39,8 +44,8 @@ export default function Footer() {
               className="footer-logo"
             />
           </div>
-          <h2 id="footer-title">{site.name}</h2>
-          <p>{site.description}</p>
+          <h2 id="footer-title">{brandTitle}</h2>
+          <p>{brandDesc}</p>
         </div>
 
         <nav className="footer-col" aria-label={t.footer.linksAria}>
@@ -126,9 +131,9 @@ export default function Footer() {
                   href={site.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${t.footer.mapAria}: ${site.addressLines.join(", ")}`}
+                  aria-label={`${t.footer.mapAria}: ${lang === "mr" ? site.addressLines.join(", ") : t.brand.sub}`}
                 >
-                  {site.addressLines.map((line) => (
+                  {(lang === "mr" ? site.addressLines : [t.brand.sub]).map((line) => (
                     <span key={line}>{line}</span>
                   ))}
                 </a>
@@ -177,11 +182,10 @@ export default function Footer() {
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
           <p>
-            © {year} {site.name}. {t.footer.rights}
+            © {year} {brandTitle}. {t.footer.rights}
           </p>
           <p>
-            {t.footer.madeWith} •{" "}
-            {site.addressLines.slice(1).filter(Boolean).join(", ") || site.tagline}
+            {t.footer.madeWith} • {placeText}
           </p>
         </div>
       </div>

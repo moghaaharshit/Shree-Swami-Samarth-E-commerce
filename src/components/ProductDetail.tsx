@@ -54,9 +54,10 @@ export default function ProductDetail() {
   if (!product) {
     return (
       <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
-        <h1>{t.cart.emptyTitle ? t.products.emptySearchTitle : ""}</h1>
+        <h1>{t.product.notFoundTitle}</h1>
+        <p>{t.product.notFoundText}</p>
         <button className="btn btn-primary" onClick={() => router.push("/")}>
-          {t.common.home}
+          {t.product.backToProducts}
         </button>
       </div>
     );

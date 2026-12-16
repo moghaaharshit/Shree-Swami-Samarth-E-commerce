@@ -4,6 +4,9 @@ import Image from "next/image";
 import { getProduct } from "@/data/site";
 import { formatINR } from "@/lib/utils";
 import { normalizeOrderStatus, type Order, type OrderStatus } from "@/lib/orders";
+import { useOptionalStore } from "@/components/StoreProvider";
+import { getDictionary } from "@/i18n/dictionaries";
+import { fill } from "@/i18n/format";
 
 type Props = {
   order: Order;
@@ -12,17 +15,6 @@ type Props = {
   onDelete?: (order: Order) => void;
   updating?: boolean;
   deleting?: boolean;
-};
-
-const statusLabel: Record<string, string> = {
-  pending: "प्रलंबित",
-  shipped: "शिप केले",
-  completed: "पूर्ण",
-  rejected: "नाकारले",
-  placed: "प्रलंबित",
-  confirmed: "कन्फर्म",
-  delivered: "पूर्ण",
-  cancelled: "नाकारले",
 };
 
 const ADMIN_STATUSES: OrderStatus[] = ["pending", "shipped", "completed", "rejected"];
@@ -35,15 +27,26 @@ export default function OrderCard({
   updating = false,
   deleting = false,
 }: Props) {
+  const store = useOptionalStore();
+  const t = store?.t ?? getDictionary("mr");
+  const normalized = normalizeOrderStatus(order.status);
+
+  const statusLabel: Record<OrderStatus, string> = {
+    pending: t.orders.statusPending,
+    shipped: t.orders.statusShipped,
+    completed: t.orders.statusCompleted,
+    rejected: t.orders.statusRejected,
+  };
+
   return (
     <article className="order-card">
       <header className="order-card-head">
         <div className="order-card-id">
-          <span className="order-card-id-label">ऑर्डर</span>
+          <span className="order-card-id-label">{t.orders.orderLabel}</span>
           <strong>#{order.id}</strong>
         </div>
         <span className={`order-card-status status-${order.status}`}>
-          {statusLabel[order.status] ?? order.status}
+          {statusLabel[normalized] ?? order.status}
         </span>
         <span className="order-card-date">
           {order.createdAtMs
@@ -78,9 +81,7 @@ export default function OrderCard({
           <p className="order-card-line">
             <span className="order-card-icon">💳</span>
             <span>
-              {order.paymentMethod === "cod"
-                ? "कॅश ऑन डिलिव्हरी (COD)"
-                : "ऑनलाइन पेमेंट"}
+              {order.paymentMethod === "cod" ? t.orders.cod : t.orders.online}
             </span>
           </p>
           {order.locationLink && (
@@ -90,13 +91,13 @@ export default function OrderCard({
               target="_blank"
               rel="noopener noreferrer"
             >
-              🗺️ Google Maps वर लोकेशन पहा
+              {t.orders.openMap}
             </a>
           )}
         </div>
 
         <div className="order-card-items">
-          <h4 className="order-card-items-title">उत्पादने</h4>
+          <h4 className="order-card-items-title">{t.orders.itemsTitle}</h4>
           <ul className="order-card-items-list">
             {order.items.map((it, i) => {
               const product = getProduct(it.slug);
@@ -132,7 +133,7 @@ export default function OrderCard({
       </div>
 
       <footer className="order-card-foot">
-        <span className="order-card-total-label">एकूण रक्कम</span>
+        <span className="order-card-total-label">{t.orders.totalLabel}</span>
         <strong className="order-card-total">₹{formatINR(order.total)}</strong>
       </footer>
 
@@ -140,11 +141,7 @@ export default function OrderCard({
         <div className="order-status-actions">
           <span className="order-status-actions-label">Status:</span>
           {ADMIN_STATUSES.map((status) => {
-            const isCurrent =
-              order.status === status ||
-              (status === "pending" && order.status === "placed") ||
-              (status === "completed" && order.status === "delivered") ||
-              (status === "rejected" && order.status === "cancelled");
+            const isCurrent = normalized === status;
             return (
               <button
                 key={status}
@@ -157,14 +154,14 @@ export default function OrderCard({
               </button>
             );
           })}
-          {normalizeOrderStatus(order.status) === "completed" && onDelete && (
+          {normalized === "completed" && onDelete && (
             <button
               type="button"
               className="btn btn-outline order-delete-btn"
               disabled={updating || deleting}
               onClick={() => onDelete(order)}
             >
-              {deleting ? "Deleting..." : "🗑️ Delete"}
+              {deleting ? t.orders.deleting : t.orders.deleteBtn}
             </button>
           )}
         </div>

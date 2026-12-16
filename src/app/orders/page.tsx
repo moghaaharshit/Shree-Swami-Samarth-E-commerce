@@ -16,21 +16,21 @@ import CartDrawer from "@/components/CartDrawer";
 import FlyToCart from "@/components/FlyToCart";
 import Toast from "@/components/Toast";
 
-const ORDER_FILTERS: { key: "all" | OrderStatus; label: string }[] = [
-  { key: "all", label: "सर्व" },
-  { key: "pending", label: "Pending" },
-  { key: "shipped", label: "Shipped" },
-  { key: "completed", label: "Completed" },
-  { key: "rejected", label: "Rejected" },
-];
-
 function OrdersInner() {
   const router = useRouter();
-  const { user, authReady, signInWithGoogle, showToast } = useStore();
+  const { user, authReady, signInWithGoogle, showToast, t } = useStore();
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  const ORDER_FILTERS: { key: "all" | OrderStatus; label: string }[] = [
+    { key: "all", label: t.orders.filterAll },
+    { key: "pending", label: t.orders.statusPending },
+    { key: "shipped", label: t.orders.statusShipped },
+    { key: "completed", label: t.orders.statusCompleted },
+    { key: "rejected", label: t.orders.statusRejected },
+  ];
 
   const load = async () => {
     if (!user) return;
@@ -41,7 +41,7 @@ function OrdersInner() {
       setOrders(data);
     } catch (e) {
       console.error(e);
-      setError("ऑर्डर लोड झाले नाहीत");
+      setError(t.orders.error);
     } finally {
       setLoading(false);
     }
@@ -49,6 +49,7 @@ function OrdersInner() {
 
   useEffect(() => {
     if (authReady && user) load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authReady, user]);
 
   const filteredOrders = orders.filter(
@@ -58,7 +59,7 @@ function OrdersInner() {
   if (!authReady) {
     return (
       <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
-        <p>लोड होत आहे...</p>
+        <p>{t.common.loading}</p>
       </div>
     );
   }
@@ -66,18 +67,18 @@ function OrdersInner() {
   if (!user) {
     return (
       <div className="container" style={{ padding: "4rem 1rem", maxWidth: 420, margin: "0 auto", textAlign: "center" }}>
-        <h1>माझे ऑर्डर</h1>
-        <p>ऑर्डर पाहण्यासाठी Google ने साइन इन करा.</p>
+        <h1>{t.orders.title}</h1>
+        <p>{t.common.signInRequired}</p>
         <button
           type="button"
           className="btn btn-primary"
-          onClick={() => signInWithGoogle().catch(() => showToast("साइन इन अयशस्वी"))}
+          onClick={() => signInWithGoogle().catch(() => showToast(t.common.signInFail))}
         >
-          Continue with Google
+          {t.common.continueGoogle}
         </button>
         <div style={{ marginTop: "1rem" }}>
           <button type="button" className="btn btn-outline" onClick={() => router.push("/")}>
-            मुख्यपृष्ठावर जा
+            {t.order.homeBtn}
           </button>
         </div>
       </div>
@@ -88,24 +89,22 @@ function OrdersInner() {
     <div className="container" style={{ padding: "2rem 1rem 4rem" }}>
       <div className="admin-main-head" style={{ marginBottom: "1.5rem" }}>
         <div>
-          <h1 className="admin-main-title">माझे ऑर्डर</h1>
-          <p className="admin-main-sub">
-            गेल्या ७ दिवसांतील ऑर्डरचा तपशील (जुन्या ऑर्डर आपोआप काढल्या जातात)
-          </p>
+          <h1 className="admin-main-title">{t.orders.title}</h1>
+          <p className="admin-main-sub">{t.orders.subtitle}</p>
         </div>
         <button className="btn btn-outline" onClick={load} disabled={loading}>
-          {loading ? "Loading..." : "🔄 Refresh"}
+          {loading ? t.orders.refreshing : t.orders.refresh}
         </button>
       </div>
 
       {error && <p style={{ color: "crimson" }}>{error}</p>}
 
       {orders.length === 0 && !loading && (
-        <p>अजून कोणतेही ऑर्डर नाहीत.</p>
+        <p>{t.orders.empty}</p>
       )}
 
       {orders.length > 0 && (
-        <div className="filter-chips order-filter-chips" role="group" aria-label="ऑर्डर फिल्टर करा">
+        <div className="filter-chips order-filter-chips" role="group" aria-label={t.products.filterAria}>
           {ORDER_FILTERS.map((f) => {
             const count =
               f.key === "all"
@@ -128,7 +127,7 @@ function OrdersInner() {
       )}
 
       {orders.length > 0 && filteredOrders.length === 0 && (
-        <p>या status मध्ये कोणतेही ऑर्डर नाहीत.</p>
+        <p>{t.orders.emptyFiltered}</p>
       )}
 
       <div className="admin-orders">

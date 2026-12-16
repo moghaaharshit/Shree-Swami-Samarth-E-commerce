@@ -20,7 +20,14 @@ export type Dictionary = {
     logoAlt: string;
     homeAria: string;
   };
-  common: { skipToMain: string; loading: string; home: string };
+  common: {
+    skipToMain: string;
+    loading: string;
+    home: string;
+    signInFail: string;
+    signInRequired: string;
+    continueGoogle: string;
+  };
   topbar: { location: string; delivery: string };
   header: {
     account: string;
@@ -196,6 +203,8 @@ export type Dictionary = {
     relatedTitle: string;
     relatedLead: string;
     backToProducts: string;
+    notFoundTitle: string;
+    notFoundText: string;
   };
   checkout: {
     title: string;
@@ -279,6 +288,31 @@ export type Dictionary = {
     waIntro: string;
     waOutro: string;
   };
+  orders: {
+    title: string;
+    subtitle: string;
+    loading: string;
+    refresh: string;
+    refreshing: string;
+    error: string;
+    empty: string;
+    emptyFiltered: string;
+    filterAll: string;
+    statusPending: string;
+    statusShipped: string;
+    statusCompleted: string;
+    statusRejected: string;
+    orderLabel: string;
+    itemsTitle: string;
+    totalLabel: string;
+    cod: string;
+    online: string;
+    openMap: string;
+    deleteBtn: string;
+    deleting: string;
+    deleteConfirm: string;
+    productFallback: string;
+  };
 };
 
 const mr: Dictionary = {
@@ -333,6 +367,9 @@ const mr: Dictionary = {
     skipToMain: "मुख्य मजकुरावर जा",
     loading: "लोड होत आहे...",
     home: "मुख्यपृष्ठ",
+    signInFail: "साइन इन अयशस्वी",
+    signInRequired: "ऑर्डर पाहण्यासाठी Google ने साइन इन करा.",
+    continueGoogle: "Google ने साइन इन करा",
   },
   topbar: {
     location: "गौशाळा, लावणगेरे, सातारा",
@@ -585,6 +622,8 @@ const mr: Dictionary = {
     relatedTitle: "इतर उत्पादने",
     relatedLead: "हे उत्पादन देखील पहा.",
     backToProducts: "सर्व उत्पादने पहा",
+    notFoundTitle: "उत्पादन सापडले नाही",
+    notFoundText: "हे उत्पादन आता उपलब्ध नाही.",
   },
   checkout: {
     title: "चेकआउट",
@@ -676,6 +715,31 @@ const mr: Dictionary = {
     waIntro: "मी खालील ऑर्डर दिली आहे:",
     waOutro: "कृपया ऑर्डरची पुष्टी करा.",
   },
+  orders: {
+    title: "माझे ऑर्डर",
+    subtitle: "गेल्या ७ दिवसांतील ऑर्डरचा तपशील (जुन्या ऑर्डर आपोआप काढल्या जातात)",
+    loading: "लोड होत आहे...",
+    refresh: "🔄 Refresh",
+    refreshing: "Loading...",
+    error: "ऑर्डर लोड झाले नाहीत",
+    empty: "अजून कोणतेही ऑर्डर नाहीत.",
+    emptyFiltered: "या status मध्ये कोणतेही ऑर्डर नाहीत.",
+    filterAll: "सर्व",
+    statusPending: "प्रलंबित",
+    statusShipped: "शिप केले",
+    statusCompleted: "पूर्ण",
+    statusRejected: "नाकारले",
+    orderLabel: "ऑर्डर",
+    itemsTitle: "उत्पादने",
+    totalLabel: "एकूण रक्कम",
+    cod: "कॅश ऑन डिलिव्हरी (COD)",
+    online: "ऑनलाइन पेमेंट",
+    openMap: "🗺️ Google Maps वर लोकेशन पहा",
+    deleteBtn: "🗑️ Delete",
+    deleting: "Deleting...",
+    deleteConfirm: "ऑर्डर #{0} डेटाबेसवरून कायमचा काढायचा आहे का?",
+    productFallback: "उत्पादन",
+  },
 };
 
 const hi: Dictionary = {
@@ -721,6 +785,9 @@ const hi: Dictionary = {
     skipToMain: "मुख्य सामग्री पर जाएँ",
     loading: "लोड हो रहा है...",
     home: "होम",
+    signInFail: "साइन इन विफल",
+    signInRequired: "ऑर्डर देखने के लिए Google से साइन इन करें।",
+    continueGoogle: "Google से साइन इन करें",
   },
   topbar: {
     location: "गौशाला, लावणगेरे, सातारा",
@@ -972,6 +1039,8 @@ const hi: Dictionary = {
     relatedTitle: "अन्य उत्पाद",
     relatedLead: "ये उत्पाद भी देखें।",
     backToProducts: "सभी उत्पाद देखें",
+    notFoundTitle: "उत्पाद नहीं मिला",
+    notFoundText: "यह उत्पाद अब उपलब्ध नहीं है।",
   },
   checkout: {
     title: "चेकआउट",
@@ -1063,6 +1132,31 @@ const hi: Dictionary = {
     waIntro: "मैंने निम्नलिखित ऑर्डर दिया है:",
     waOutro: "कृपया ऑर्डर की पुष्टि करें।",
   },
+  orders: {
+    title: "मेरे ऑर्डर",
+    subtitle: "पिछले 7 दिनों के ऑर्डर का विवरण (पुराने ऑर्डर अपने आप हटा दिए जाते हैं)",
+    loading: "लोड हो रहा है...",
+    refresh: "🔄 Refresh",
+    refreshing: "Loading...",
+    error: "ऑर्डर लोड नहीं हुए",
+    empty: "अभी कोई ऑर्डर नहीं है।",
+    emptyFiltered: "इस status में कोई ऑर्डर नहीं है।",
+    filterAll: "सभी",
+    statusPending: "लंबित",
+    statusShipped: "शिप किया",
+    statusCompleted: "पूर्ण",
+    statusRejected: "अस्वीकृत",
+    orderLabel: "ऑर्डर",
+    itemsTitle: "उत्पाद",
+    totalLabel: "कुल राशि",
+    cod: "कैश ऑन डिलीवरी (COD)",
+    online: "ऑनलाइन भुगतान",
+    openMap: "🗺️ Google Maps पर लोकेशन देखें",
+    deleteBtn: "🗑️ Delete",
+    deleting: "Deleting...",
+    deleteConfirm: "ऑर्डर #{0} डेटाबेस से हमेशा के लिए हटाना है?",
+    productFallback: "उत्पाद",
+  },
 };
 
 const en: Dictionary = {
@@ -1111,6 +1205,9 @@ const en: Dictionary = {
     skipToMain: "Skip to main content",
     loading: "Loading...",
     home: "Home",
+    signInFail: "Sign in failed",
+    signInRequired: "Sign in with Google to view your orders.",
+    continueGoogle: "Continue with Google",
   },
   topbar: {
     location: "Gaushala, Lavangaon, Satara",
@@ -1361,6 +1458,8 @@ const en: Dictionary = {
     relatedTitle: "More Products",
     relatedLead: "You may also like these products.",
     backToProducts: "View all products",
+    notFoundTitle: "Product not found",
+    notFoundText: "This product is not available now.",
   },
   checkout: {
     title: "Checkout",
@@ -1451,6 +1550,31 @@ const en: Dictionary = {
     waGreeting: "Namaskar Shree Swami Samarth Gaushala 🙏",
     waIntro: "I have placed the following order:",
     waOutro: "Please confirm my order.",
+  },
+  orders: {
+    title: "My Orders",
+    subtitle: "Orders from the last 7 days (old orders are removed automatically)",
+    loading: "Loading...",
+    refresh: "🔄 Refresh",
+    refreshing: "Loading...",
+    error: "Could not load orders",
+    empty: "No orders yet.",
+    emptyFiltered: "No orders with this status.",
+    filterAll: "All",
+    statusPending: "Pending",
+    statusShipped: "Shipped",
+    statusCompleted: "Completed",
+    statusRejected: "Rejected",
+    orderLabel: "Order",
+    itemsTitle: "Items",
+    totalLabel: "Total",
+    cod: "Cash on Delivery (COD)",
+    online: "Online Payment",
+    openMap: "🗺️ View location on Google Maps",
+    deleteBtn: "🗑️ Delete",
+    deleting: "Deleting...",
+    deleteConfirm: "Delete order #{0} from the database permanently?",
+    productFallback: "Product",
   },
 };
 

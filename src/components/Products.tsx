@@ -188,7 +188,7 @@ export default function Products({
                     <div className="product-image-wrap">
                       <Image
                         src={product.image}
-                        alt={product.imageAlt[lang]}
+                        alt={product.imageAlt[lang] ?? product.imageAlt.mr}
                         fill
                         sizes="(max-width: 600px) 86vw, (max-width: 1000px) 42vw, 280px"
                         className="product-img"
@@ -202,9 +202,11 @@ export default function Products({
                       className="product-name"
                     >
                       <Link href={`/products/${product.slug}`}>
-                        <span>{product.name[lang]}</span>
+                        <span>{product.name[lang] ?? product.name.mr}</span>
                         {product.line2 && (
-                          <span className="product-line2">{product.line2[lang]}</span>
+                          <span className="product-line2">
+                            {product.line2[lang] ?? product.line2.mr}
+                          </span>
                         )}
                       </Link>
                     </h3>
