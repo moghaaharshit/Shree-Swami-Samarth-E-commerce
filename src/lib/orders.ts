@@ -63,6 +63,14 @@ const USER_HISTORY_MS = 7 * DAY_MS;
 
 const FINAL_STATUSES: Order["status"][] = ["completed", "rejected"];
 
+/** Map older status values to the current four statuses. */
+export function normalizeOrderStatus(status: Order["status"]): OrderStatus {
+  if (status === "placed" || status === "confirmed") return "pending";
+  if (status === "delivered") return "completed";
+  if (status === "cancelled") return "rejected";
+  return status;
+}
+
 export function variantLabelFor(
   product: (typeof PRODUCTS)[number],
   variant: (typeof product.variants)[number],

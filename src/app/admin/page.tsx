@@ -6,6 +6,7 @@ import { MenuIcon, CloseIcon } from "@/components/Icons";
 import { useRouter } from "next/navigation";
 import {
   fetchOrders,
+  normalizeOrderStatus,
   updateOrderStatus,
   type Order,
   type OrderStatus,
@@ -18,6 +19,14 @@ import AdminGeneral from "@/components/AdminGeneral";
 
 type AdminView = "orders" | "products" | "categories" | "general";
 
+const ORDER_FILTERS: { key: "all" | OrderStatus; label: string }[] = [
+  { key: "all", label: "सर्व" },
+  { key: "pending", label: "Pending" },
+  { key: "shipped", label: "Shipped" },
+  { key: "completed", label: "Completed" },
+  { key: "rejected", label: "Rejected" },
+];
+
 export default function AdminPage() {
   const router = useRouter();
   const [authed, setAuthed] = useState(false);
@@ -29,6 +38,7 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [siteName, setSiteName] = useState(DEFAULT_SETTINGS.name);
   const [updatingId, setUpdatingId] = useState("");
+  const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
 
   useEffect(() => {
     try {
@@ -105,6 +115,11 @@ export default function AdminPage() {
       setUpdatingId("");
     }
   };
+
+  const filteredOrders = orders.filter(
+    (order) =>
+      orderFilter === "all" || normalizeOrderStatus(order.status) === orderFilter,
+  );
 
   if (!authed) {
     return (
@@ -272,8 +287,36 @@ export default function AdminPage() {
                 </div>
               )}
 
+              <div className="filter-chips order-filter-chips" role="group" aria-label="ऑर्डर फिल्टर करा">
+                {ORDER_FILTERS.map((f) => {
+                  const count =
+                    f.key === "all"
+                      ? orders.length
+                      : orders.filter((o) => normalizeOrderStatus(o.status) === f.key).length;
+                  return (
+                    <button
+                      key={f.key}
+                      type="button"
+                      className={`filter-chip${orderFilter === f.key ? " is-active" : ""}`}
+                      aria-pressed={orderFilter === f.key}
+                      onClick={() => setOrderFilter(f.key)}
+                    >
+                      {f.label}
+                      <span className="filter-chip-count">{count}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {filteredOrders.length === 0 && !loading && orders.length > 0 && (
+                <div className="admin-empty">
+                  <span className="admin-empty-icon">📭</span>
+                  <p>या status मध्ये कोणतेही ऑर्डर नाहीत.</p>
+                </div>
+              )}
+
               <div className="admin-orders">
-                {orders.map((order) => (
+                {filteredOrders.map((order) => (
                   <OrderCard
                     key={order.id}
                     order={order}

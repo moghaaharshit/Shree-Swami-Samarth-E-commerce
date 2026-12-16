@@ -5,16 +5,30 @@ import { useRouter } from "next/navigation";
 import { StoreProvider, useStore } from "@/components/StoreProvider";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { fetchOrdersByUser, type Order } from "@/lib/orders";
+import {
+  fetchOrdersByUser,
+  normalizeOrderStatus,
+  type Order,
+  type OrderStatus,
+} from "@/lib/orders";
 import OrderCard from "@/components/OrderCard";
 import CartDrawer from "@/components/CartDrawer";
 import FlyToCart from "@/components/FlyToCart";
 import Toast from "@/components/Toast";
 
+const ORDER_FILTERS: { key: "all" | OrderStatus; label: string }[] = [
+  { key: "all", label: "सर्व" },
+  { key: "pending", label: "Pending" },
+  { key: "shipped", label: "Shipped" },
+  { key: "completed", label: "Completed" },
+  { key: "rejected", label: "Rejected" },
+];
+
 function OrdersInner() {
   const router = useRouter();
   const { user, authReady, signInWithGoogle, showToast } = useStore();
   const [orders, setOrders] = useState<Order[]>([]);
+  const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -36,6 +50,10 @@ function OrdersInner() {
   useEffect(() => {
     if (authReady && user) load();
   }, [authReady, user]);
+
+  const filteredOrders = orders.filter(
+    (order) => filter === "all" || normalizeOrderStatus(order.status) === filter,
+  );
 
   if (!authReady) {
     return (
@@ -86,8 +104,35 @@ function OrdersInner() {
         <p>अजून कोणतेही ऑर्डर नाहीत.</p>
       )}
 
+      {orders.length > 0 && (
+        <div className="filter-chips order-filter-chips" role="group" aria-label="ऑर्डर फिल्टर करा">
+          {ORDER_FILTERS.map((f) => {
+            const count =
+              f.key === "all"
+                ? orders.length
+                : orders.filter((o) => normalizeOrderStatus(o.status) === f.key).length;
+            return (
+              <button
+                key={f.key}
+                type="button"
+                className={`filter-chip${filter === f.key ? " is-active" : ""}`}
+                aria-pressed={filter === f.key}
+                onClick={() => setFilter(f.key)}
+              >
+                {f.label}
+                <span className="filter-chip-count">{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {orders.length > 0 && filteredOrders.length === 0 && (
+        <p>या status मध्ये कोणतेही ऑर्डर नाहीत.</p>
+      )}
+
       <div className="admin-orders">
-        {orders.map((order) => (
+        {filteredOrders.map((order) => (
           <OrderCard key={order.id} order={order} />
         ))}
       </div>

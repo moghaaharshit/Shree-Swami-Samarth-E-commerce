@@ -4215,3 +4215,4 @@ ul {
 .order-card-status.status-completed, .order-card-status.status-delivered { background: #e8f5e9; color: #2e7d32; }
 .order-card-status.status-rejected, .order-card-status.status-cancelled { background: #fde8e7; color: #b3261e; }
 .checkout-buy-now-note { margin: 0.5rem 0 0; padding: 0.7rem 1rem; background: #fff7e6; border: 1px solid #d4a017; border-radius: 10px; color: #3a2a1a; font-weight: 600; }
+.order-filter-chips { margin: 0 0 1.25rem; }
