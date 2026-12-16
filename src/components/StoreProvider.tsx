@@ -12,7 +12,11 @@ import {
 } from "react";
 import { PRODUCTS, type GroupKey, type Product, type Variant } from "@/data/site";
 import { scrollToId } from "@/lib/utils";
-import { fetchStoredProducts, storedToProduct } from "@/lib/products";
+import {
+  ensureStoredTranslations,
+  fetchStoredProducts,
+  storedToProduct,
+} from "@/lib/products";
 import { fetchStoredCategories, type StoredCategory } from "@/lib/categories";
 import { fetchStoredBanners, type StoredBanner } from "@/lib/banners";
 import { fetchHiddenDemos } from "@/lib/demoState";
@@ -254,10 +258,15 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   useEffect(() => {
     let active = true;
     Promise.all([fetchStoredProducts(), fetchHiddenDemos()])
-      .then(([list, hidden]) => {
+      .then(async ([list, hidden]) => {
         if (!active) return;
         setHiddenDemoIds(hidden);
-        const mapped = list
+        const localized = await ensureStoredTranslations(list).catch((err) => {
+          console.error(err);
+          return list;
+        });
+        if (!active) return;
+        const mapped = localized
           .map(storedToProduct)
           .filter((p): p is Product => p !== null);
         setCustomProducts(mapped);

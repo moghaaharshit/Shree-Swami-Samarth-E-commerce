@@ -16,6 +16,7 @@ import {
 } from "@/lib/categories";
 import { fetchHiddenDemos, hideDemo } from "@/lib/demoState";
 import { formatINR } from "@/lib/utils";
+import { translateTexts } from "@/lib/translate";
 import { CATEGORIES, PRODUCTS } from "@/data/site";
 
 type SizeRow = { label: string; price: string };
@@ -208,13 +209,34 @@ export default function AdminProducts() {
 
     setSaving(true);
     try {
+      const cleanName = name.trim();
+      const cleanDescription = description.trim();
+      // Translate the product text to Marathi, Hindi and English before saving.
+      const texts = [
+        cleanName,
+        ...(cleanDescription ? [cleanDescription] : []),
+        ...cleanSizes.map((size) => size.label),
+      ];
+      const translated = await translateTexts(texts);
+      let textIndex = 0;
+      const nameI18n = translated[textIndex++];
+      const descriptionI18n = cleanDescription
+        ? translated[textIndex++]
+        : { mr: "", hi: "", en: "" };
+      const sizesWithI18n = cleanSizes.map((size) => ({
+        ...size,
+        labelI18n: translated[textIndex++],
+      }));
+
       const chosenCategory = categories.find((c) => c.slug === categorySlug);
       const payload = {
-        name: name.trim(),
-        description: description.trim(),
+        name: cleanName,
+        description: cleanDescription,
+        nameI18n,
+        descriptionI18n,
         image: images[0],
         images,
-        sizes: cleanSizes,
+        sizes: sizesWithI18n,
         categorySlug: chosenCategory?.slug,
         categoryName: chosenCategory?.name,
       };
@@ -381,6 +403,9 @@ export default function AdminProducts() {
                 onChange={(e) => setName(e.target.value)}
                 placeholder="उदा. शुद्ध देशी तूप"
               />
+              <p className="admin-product-hint">
+                नाव, माहिती आणि साइज मराठी, हिंदी व इंग्रजीत आपोआप भाषांतरित होतात.
+              </p>
             </div>
 
             <div className="form-field">

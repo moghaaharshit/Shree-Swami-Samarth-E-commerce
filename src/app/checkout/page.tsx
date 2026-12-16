@@ -10,7 +10,7 @@ import FlyToCart from "@/components/FlyToCart";
 import Toast from "@/components/Toast";
 import { placeOrder } from "@/lib/orders";
 import { formatINR } from "@/lib/utils";
-import { fill, productName, variantLabel } from "@/i18n/format";
+import { customVariantLabel, fill, productName, variantLabel } from "@/i18n/format";
 import { CartIcon, PhoneIcon, MapPinIcon } from "@/components/Icons";
 
 type BuyNow = { slug: string; variantIndex: number; qty: number };
@@ -80,11 +80,8 @@ function CheckoutInner() {
   );
 
   const labelFor = (
-    variant: { label?: string } & Parameters<typeof variantLabel>[0],
-  ) => {
-    const hasCustomLabel = typeof variant.label === "string" && variant.label.length > 0;
-    return hasCustomLabel ? (variant.label as string) : variantLabel(variant, lang, t);
-  };
+    variant: Parameters<typeof variantLabel>[0],
+  ) => customVariantLabel(variant, lang) ?? variantLabel(variant, lang, t);
 
   const buyItem = useMemo<CheckoutItem | null>(() => {
     if (!buyNow || !buyProduct) return null;

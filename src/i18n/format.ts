@@ -36,6 +36,15 @@ export function variantLabel(
   return fill(t.variant[pack], pieces, price);
 }
 
+/** Custom variant label from admin products, in the active language. */
+export function customVariantLabel(
+  variant: Variant,
+  locale: Locale,
+): string | undefined {
+  const text = variant.labelI18n?.[locale] || variant.label;
+  return text && text.trim() ? text : undefined;
+}
+
 /** Unit price line, e.g. "₹1.50 प्रति नग". */
 export function unitPriceLabel(product: Product, t: Dictionary): string {
   return `₹${formatINR(product.unitPrice)} ${t.units[product.unitKey]}`;

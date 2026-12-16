@@ -20,6 +20,8 @@ export type Variant = {
   pack?: PackKey;
   /** Custom size text (from admin products, e.g. "५०० ग्रॅम"). */
   label?: string;
+  /** Translated custom size text for each language. */
+  labelI18n?: Localized;
 };
 
 export type Product = {

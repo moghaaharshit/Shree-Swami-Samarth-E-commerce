@@ -12,7 +12,7 @@ import {
 import { SectionTitle, Wheat } from "@/components/Ornaments";
 import { useStore } from "@/components/StoreProvider";
 import { formatINR } from "@/lib/utils";
-import { fill, productName, variantLabel } from "@/i18n/format";
+import { customVariantLabel, fill, productName, variantLabel } from "@/i18n/format";
 
 const CHIP_KEYS = ["featured", "all", "gomay", "ghee", "puja", "wishlist"] as const;
 type ChipKey = (typeof CHIP_KEYS)[number];
@@ -237,12 +237,11 @@ export default function Products({
                           }
                         >
                           {product.variants.map((variant, vIndex) => {
-                            const hasCustomLabel =
-                              typeof variant.label === "string" && variant.label.length > 0;
+                            const customLabel = customVariantLabel(variant, lang);
                             return (
                               <option key={variant.id} value={vIndex}>
-                                {hasCustomLabel
-                                  ? `${variant.label} (₹${formatINR(variant.price)})`
+                                {customLabel
+                                  ? `${customLabel} (₹${formatINR(variant.price)})`
                                   : variantLabel(variant, lang, t)}
                               </option>
                             );

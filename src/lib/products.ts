@@ -9,6 +9,10 @@ import {
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product, Variant } from "@/data/site";
+import type { Locale, Localized } from "@/i18n/config";
+import { translateTexts, type LocalizedText } from "@/lib/translate";
+
+const LOCALES: Locale[] = ["mr", "hi", "en"];
 
 const PRODUCTS_COLLECTION = "products";
 
@@ -20,6 +24,7 @@ const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOU
 export type StoredSize = {
   label: string;
   price: number;
+  labelI18n?: Partial<Record<Locale, string>>;
 };
 
 export type StoredProduct = {
@@ -27,6 +32,8 @@ export type StoredProduct = {
   slug: string;
   name: string;
   description: string;
+  nameI18n?: Partial<Record<Locale, string>>;
+  descriptionI18n?: Partial<Record<Locale, string>>;
   image: string;
   images?: string[];
   sizes: StoredSize[];
@@ -91,6 +98,107 @@ export async function deleteStoredProduct(id: string): Promise<void> {
   await deleteDoc(doc(db, PRODUCTS_COLLECTION, id));
 }
 
+/** Merge one original text with any stored translations, using the original as fallback. */
+function localizedText(
+  text: string,
+  i18n?: Partial<Record<Locale, string>>,
+): Localized {
+  return {
+    mr: i18n?.mr?.trim() ? i18n.mr : text,
+    hi: i18n?.hi?.trim() ? i18n.hi : text,
+    en: i18n?.en?.trim() ? i18n.en : text,
+  };
+}
+
+function hasMissingTranslation(
+  text: string,
+  i18n?: Partial<Record<Locale, string>>,
+): boolean {
+  if (!text.trim()) return false;
+  return LOCALES.some((locale) => !i18n?.[locale]?.trim());
+}
+
+/**
+ * Fill missing Marathi/Hindi/English translations for admin-added products.
+ * Older products without stored translations are translated once and saved back.
+ */
+export async function ensureStoredTranslations(
+  items: StoredProduct[],
+): Promise<StoredProduct[]> {
+  const uniqueTexts = new Set<string>();
+  for (const item of items) {
+    if (hasMissingTranslation(item.name, item.nameI18n)) uniqueTexts.add(item.name);
+    if (hasMissingTranslation(item.description, item.descriptionI18n)) {
+      uniqueTexts.add(item.description);
+    }
+    for (const size of item.sizes ?? []) {
+      if (hasMissingTranslation(size.label, size.labelI18n)) {
+        uniqueTexts.add(size.label);
+      }
+    }
+  }
+  if (uniqueTexts.size === 0) return items;
+
+  const sourceTexts = [...uniqueTexts];
+  const translated = await translateTexts(sourceTexts);
+  const byText = new Map<string, LocalizedText>();
+  sourceTexts.forEach((text, index) => byText.set(text, translated[index]));
+
+  const merge = (
+    text: string,
+    i18n?: Partial<Record<Locale, string>>,
+  ): Partial<Record<Locale, string>> => {
+    if (!text.trim()) return { mr: "", hi: "", en: "" };
+    const found = byText.get(text);
+    const result: Partial<Record<Locale, string>> = { ...(i18n ?? {}) };
+    for (const locale of LOCALES) {
+      if (!result[locale]?.trim()) {
+        result[locale] = found?.[locale]?.trim() ? found[locale] : text;
+      }
+    }
+    return result;
+  };
+
+  const updated: StoredProduct[] = [];
+  for (const item of items) {
+    const needsUpdate =
+      hasMissingTranslation(item.name, item.nameI18n) ||
+      hasMissingTranslation(item.description, item.descriptionI18n) ||
+      (item.sizes ?? []).some((size) =>
+        hasMissingTranslation(size.label, size.labelI18n),
+      );
+    if (!needsUpdate) {
+      updated.push(item);
+      continue;
+    }
+    const nextNameI18n = merge(item.name, item.nameI18n);
+    const nextDescriptionI18n = merge(item.description, item.descriptionI18n);
+    const nextSizes: StoredSize[] = (item.sizes ?? []).map((size) => ({
+      ...size,
+      labelI18n: merge(size.label, size.labelI18n),
+    }));
+    const nextItem: StoredProduct = {
+      ...item,
+      nameI18n: nextNameI18n,
+      descriptionI18n: nextDescriptionI18n,
+      sizes: nextSizes,
+    };
+    updated.push(nextItem);
+    if (item.id) {
+      try {
+        await updateDoc(doc(db, PRODUCTS_COLLECTION, item.id), {
+          nameI18n: nextNameI18n,
+          descriptionI18n: nextDescriptionI18n,
+          sizes: nextSizes,
+        });
+      } catch (err) {
+        console.error("Could not save product translations", err);
+      }
+    }
+  }
+  return updated;
+}
+
 /** Convert a stored admin product into the storefront Product shape. */
 export function storedToProduct(item: StoredProduct): Product | null {
   const sizes = (item.sizes ?? []).filter(
@@ -102,6 +210,7 @@ export function storedToProduct(item: StoredProduct): Product | null {
     id: `size-${index + 1}`,
     price: size.price,
     label: size.label,
+    labelI18n: size.labelI18n ? localizedText(size.label, size.labelI18n) : undefined,
   }));
   const unitPrice = Math.min(...variants.map((v) => v.price));
   const description = item.description ?? "";
@@ -112,24 +221,22 @@ export function storedToProduct(item: StoredProduct): Product | null {
   const images = [
     ...new Set([item.image, ...extraImages].filter(Boolean)),
   ];
+  const name = localizedText(item.name, item.nameI18n);
+  const desc = localizedText(description, item.descriptionI18n);
 
   return {
     slug: item.slug,
-    name: { mr: item.name, hi: item.name, en: item.name },
+    name,
     image: item.image,
     images,
-    imageAlt: {
-      mr: item.name,
-      hi: item.name,
-      en: item.name,
-    },
+    imageAlt: name,
     unitPrice,
     unitKey: "piece",
     groups: [],
     featured: true,
-    description: { mr: description, hi: description, en: description },
-    longDescription: { mr: description, hi: description, en: description },
-    keywords: [item.name, description],
+    description: desc,
+    longDescription: desc,
+    keywords: [name.mr, name.hi, name.en, desc.mr, desc.hi, desc.en].filter(Boolean),
     variants,
   };
 }

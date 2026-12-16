@@ -13,7 +13,7 @@ import {
   TruckIcon,
   ShieldCheckIcon,
 } from "@/components/Icons";
-import { fill, productName, variantLabel } from "@/i18n/format";
+import { customVariantLabel, fill, productName, variantLabel } from "@/i18n/format";
 
 export default function ProductDetail() {
   const params = useParams<{ slug: string }>();
@@ -81,9 +81,7 @@ export default function ProductDetail() {
   const currentImage = gallery[safeImage] ?? product.image;
 
   const labelForVariant = (v: typeof variant) =>
-    typeof v.label === "string" && v.label.length > 0
-      ? v.label
-      : variantLabel(v, lang, t);
+    customVariantLabel(v, lang) ?? variantLabel(v, lang, t);
 
   const handleAdd = async () => {
     await addToCart(product, safeIndex, qty);
