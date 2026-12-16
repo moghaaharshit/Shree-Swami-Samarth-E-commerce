@@ -30,16 +30,14 @@ export default function LanguageSwitcher() {
     <div className="lang-switch" ref={wrapRef}>
       <button
         type="button"
-        className="icon-action lang-switch-btn"
+        className="lang-btn"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
         aria-haspopup="true"
         aria-label={t.header.languageLabel}
       >
-        <span className="icon-action-glyph lang-globe" aria-hidden="true">
-          🌐
-        </span>
-        <span className="icon-action-label">{LOCALE_META[lang].short}</span>
+        <span>{LOCALE_META[lang].label}</span>
+        <span className="lang-caret" aria-hidden="true">▾</span>
       </button>
       {open && (
         <div className="lang-dropdown" role="menu" aria-label={t.header.languageLabel}>
