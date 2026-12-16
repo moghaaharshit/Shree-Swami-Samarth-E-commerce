@@ -56,6 +56,17 @@ export async function addStoredCategory(input: {
   return { id: docRef.id, slug };
 }
 
+export async function updateStoredCategory(
+  id: string,
+  input: { name: string; image: string; productSlugs: string[] },
+): Promise<void> {
+  await updateDoc(doc(db, CATEGORIES_COLLECTION, id), {
+    name: input.name,
+    image: input.image,
+    productSlugs: input.productSlugs,
+  });
+}
+
 export async function deleteStoredCategory(id: string): Promise<void> {
   await deleteDoc(doc(db, CATEGORIES_COLLECTION, id));
 }

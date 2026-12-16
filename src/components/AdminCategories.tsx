@@ -5,6 +5,7 @@ import {
   addStoredCategory,
   deleteStoredCategory,
   fetchStoredCategories,
+  updateStoredCategory,
   type StoredCategory,
 } from "@/lib/categories";
 import { fetchStoredProducts, storedToProduct, uploadProductImage } from "@/lib/products";
@@ -19,6 +20,7 @@ export default function AdminCategories() {
   const [listError, setListError] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<StoredCategory | null>(null);
   const [name, setName] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [uploading, setUploading] = useState(false);
@@ -70,12 +72,23 @@ export default function AdminCategories() {
 
   const openForm = () => {
     resetForm();
+    setEditing(null);
+    setFormOpen(true);
+  };
+
+  const openEdit = (item: StoredCategory) => {
+    resetForm();
+    setEditing(item);
+    setName(item.name ?? "");
+    setImageUrl(item.image ?? "");
+    setSelectedSlugs([...(item.productSlugs ?? [])]);
     setFormOpen(true);
   };
 
   const closeForm = () => {
     if (saving || uploading) return;
     setFormOpen(false);
+    setEditing(null);
     resetForm();
   };
 
@@ -128,13 +141,19 @@ export default function AdminCategories() {
     }
     setSaving(true);
     try {
-      await addStoredCategory({
+      const payload = {
         name: name.trim(),
         image: imageUrl,
         productSlugs: selectedSlugs,
-      });
+      };
+      if (editing?.id) {
+        await updateStoredCategory(editing.id, payload);
+      } else {
+        await addStoredCategory(payload);
+      }
       await loadAll();
       setFormOpen(false);
+      setEditing(null);
       resetForm();
     } catch (err) {
       console.error(err);
@@ -211,13 +230,22 @@ export default function AdminCategories() {
                 )}
               </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-outline admin-product-delete"
-              onClick={() => handleDelete(cat)}
-            >
-              🗑️ Delete
-            </button>
+            <div className="admin-product-actions">
+              <button
+                type="button"
+                className="btn btn-primary admin-product-edit"
+                onClick={() => openEdit(cat)}
+              >
+                ✏️ Edit
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline admin-product-delete"
+                onClick={() => handleDelete(cat)}
+              >
+                🗑️ Delete
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -230,7 +258,7 @@ export default function AdminCategories() {
             onSubmit={handleSubmit}
           >
             <div className="admin-product-modal-head">
-              <h2>Add Category</h2>
+              <h2>{editing ? "Edit Category" : "Add Category"}</h2>
               <button
                 type="button"
                 className="admin-product-modal-close"
@@ -329,7 +357,11 @@ export default function AdminCategories() {
                 className="btn btn-primary"
                 disabled={saving || uploading}
               >
-                {saving ? "सेव्ह होत आहे..." : "Save Category"}
+                {saving
+                  ? "सेव्ह होत आहे..."
+                  : editing
+                    ? "Update Category"
+                    : "Save Category"}
               </button>
               <button
                 type="button"

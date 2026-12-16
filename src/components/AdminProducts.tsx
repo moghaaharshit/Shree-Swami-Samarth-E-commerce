@@ -5,6 +5,7 @@ import {
   addStoredProduct,
   deleteStoredProduct,
   fetchStoredProducts,
+  updateStoredProduct,
   uploadProductImage,
   type StoredProduct,
 } from "@/lib/products";
@@ -26,6 +27,7 @@ export default function AdminProducts() {
   const [listError, setListError] = useState("");
 
   const [formOpen, setFormOpen] = useState(false);
+  const [editing, setEditing] = useState<StoredProduct | null>(null);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
@@ -70,12 +72,29 @@ export default function AdminProducts() {
 
   const openForm = () => {
     resetForm();
+    setEditing(null);
+    setFormOpen(true);
+  };
+
+  const openEdit = (item: StoredProduct) => {
+    resetForm();
+    setEditing(item);
+    setName(item.name ?? "");
+    setDescription(item.description ?? "");
+    setCategorySlug(item.categorySlug ?? "");
+    setImageUrl(item.image ?? "");
+    setSizes(
+      item.sizes && item.sizes.length > 0
+        ? item.sizes.map((s) => ({ label: s.label, price: String(s.price) }))
+        : emptySizes(),
+    );
     setFormOpen(true);
   };
 
   const closeForm = () => {
     if (saving || uploading) return;
     setFormOpen(false);
+    setEditing(null);
     resetForm();
   };
 
@@ -138,21 +157,29 @@ export default function AdminProducts() {
     setSaving(true);
     try {
       const chosenCategory = categories.find((c) => c.slug === categorySlug);
-      const created = await addStoredProduct({
+      const payload = {
         name: name.trim(),
         description: description.trim(),
         image: imageUrl,
         sizes: cleanSizes,
         categorySlug: chosenCategory?.slug,
         categoryName: chosenCategory?.name,
-      });
-      if (chosenCategory?.id) {
-        await addProductToCategory(chosenCategory.id, created.slug).catch((err) =>
+      };
+      let productSlug = editing?.slug ?? "";
+      if (editing?.id) {
+        await updateStoredProduct(editing.id, payload);
+      } else {
+        const created = await addStoredProduct(payload);
+        productSlug = created.slug;
+      }
+      if (chosenCategory?.id && productSlug) {
+        await addProductToCategory(chosenCategory.id, productSlug).catch((err) =>
           console.error(err),
         );
       }
       await loadProducts();
       setFormOpen(false);
+      setEditing(null);
       resetForm();
     } catch (err) {
       console.error(err);
@@ -223,13 +250,22 @@ export default function AdminProducts() {
                 ))}
               </div>
             </div>
-            <button
-              type="button"
-              className="btn btn-outline admin-product-delete"
-              onClick={() => handleDelete(item)}
-            >
-              🗑️ Delete
-            </button>
+            <div className="admin-product-actions">
+              <button
+                type="button"
+                className="btn btn-primary admin-product-edit"
+                onClick={() => openEdit(item)}
+              >
+                ✏️ Edit
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline admin-product-delete"
+                onClick={() => handleDelete(item)}
+              >
+                🗑️ Delete
+              </button>
+            </div>
           </div>
         ))}
       </div>
@@ -242,7 +278,7 @@ export default function AdminProducts() {
             onSubmit={handleSubmit}
           >
             <div className="admin-product-modal-head">
-              <h2>Add Product</h2>
+              <h2>{editing ? "Edit Product" : "Add Product"}</h2>
               <button
                 type="button"
                 className="admin-product-modal-close"
@@ -361,7 +397,11 @@ export default function AdminProducts() {
                 className="btn btn-primary"
                 disabled={saving || uploading}
               >
-                {saving ? "सेव्ह होत आहे..." : "Save Product"}
+                {saving
+                  ? "सेव्ह होत आहे..."
+                  : editing
+                    ? "Update Product"
+                    : "Save Product"}
               </button>
               <button
                 type="button"

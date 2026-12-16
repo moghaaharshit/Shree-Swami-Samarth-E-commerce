@@ -5,6 +5,7 @@ import {
   doc,
   getDocs,
   query,
+  updateDoc,
 } from "firebase/firestore";
 import { db } from "@/lib/firebase";
 import type { Product, Variant } from "@/data/site";
@@ -76,6 +77,13 @@ export async function addStoredProduct(
     createdAtMs: Date.now(),
   });
   return { id: docRef.id, slug };
+}
+
+export async function updateStoredProduct(
+  id: string,
+  input: Omit<StoredProduct, "id" | "slug" | "createdAtMs">,
+): Promise<void> {
+  await updateDoc(doc(db, PRODUCTS_COLLECTION, id), { ...input });
 }
 
 export async function deleteStoredProduct(id: string): Promise<void> {
