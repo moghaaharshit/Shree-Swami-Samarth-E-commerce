@@ -28,6 +28,7 @@ export type StoredProduct = {
   name: string;
   description: string;
   image: string;
+  images?: string[];
   sizes: StoredSize[];
   categorySlug?: string;
   categoryName?: string;
@@ -105,10 +106,18 @@ export function storedToProduct(item: StoredProduct): Product | null {
   const unitPrice = Math.min(...variants.map((v) => v.price));
   const description = item.description ?? "";
 
+  const extraImages = Array.isArray(item.images)
+    ? item.images.filter((img) => typeof img === "string" && img.length > 0)
+    : [];
+  const images = [
+    ...new Set([item.image, ...extraImages].filter(Boolean)),
+  ];
+
   return {
     slug: item.slug,
     name: { mr: item.name, hi: item.name, en: item.name },
     image: item.image,
+    images,
     imageAlt: {
       mr: item.name,
       hi: item.name,

@@ -21,6 +21,8 @@ import { useStore } from "@/components/StoreProvider";
 import { PRODUCTS } from "@/data/site";
 import { useRouter, usePathname } from "next/navigation";
 import { scrollToId, scrollToTop } from "@/lib/utils";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
+import { pick } from "@/i18n/config";
 
 const GOMAY_LINKS = PRODUCTS.filter((p) => p.groups.includes("gomay"));
 const PUJA_LINKS = PRODUCTS.filter((p) => p.groups.includes("puja"));
@@ -49,7 +51,18 @@ export default function Header() {
     signInWithGoogle,
     signOutUser,
     site,
+    lang,
+    t,
   } = useStore();
+  const tr = {
+    signIn: lang === "en" ? "Sign In" : lang === "hi" ? "साइन इन" : "साइन इन",
+    signOut: lang === "en" ? "Sign Out" : lang === "hi" ? "साइन आउट" : "साइन आउट",
+    myOrders: lang === "en" ? "My Orders" : lang === "hi" ? "मेरे ऑर्डर" : "माझे ऑर्डर",
+    profile: lang === "en" ? "Profile" : lang === "hi" ? "प्रोफ़ाइल" : "प्रोफाइल",
+    orders: lang === "en" ? "Orders" : lang === "hi" ? "ऑर्डर" : "ऑर्डर",
+    signInFail: lang === "en" ? "Sign in failed" : lang === "hi" ? "साइन इन असफल" : "साइन इन अयशस्वी",
+    wrongCode: lang === "en" ? "Wrong code" : lang === "hi" ? "गलत कोड" : "चुकीचा कोड",
+  };
 
   const router = useRouter();
   const pathname = usePathname();
@@ -282,7 +295,7 @@ export default function Header() {
           </div>
           <div className="topbar-item topbar-delivery">
             <TruckIcon />
-            <span>संपूर्ण भारतात डिलिव्हरी</span>
+            <span>{t.topbar.delivery}</span>
           </div>
         </div>
       </div>
@@ -326,7 +339,7 @@ export default function Header() {
           {pathname === "/search" ? (
             <form className="search-form" role="search" onSubmit={handleSearch}>
               <label htmlFor="site-search" className="sr-only">
-                उत्पादन शोधा
+                {t.header.searchAria}
               </label>
               <input
                 id="site-search"
@@ -339,10 +352,10 @@ export default function Header() {
                   if (pathname === "/search") setQuery(value);
                 }}
                 autoFocus
-                placeholder="उत्पादन शोधा... (उदा. गोव्च्या, गायीचे तूप...)"
+                placeholder={t.header.searchPlaceholder}
                 autoComplete="off"
               />
-              <button type="submit" aria-label="उत्पादन शोधा">
+              <button type="submit" aria-label={t.header.searchAria}>
                 <SearchIcon />
               </button>
             </form>
@@ -351,10 +364,10 @@ export default function Header() {
               type="button"
               className="search-form search-trigger"
               onClick={() => router.push("/search")}
-              aria-label="उत्पादन शोधा"
+              aria-label={t.header.searchAria}
             >
               <span className="search-trigger-text">
-                उत्पादन शोधा... (उदा. गोव्च्या, गायीचे तूप...)
+                {t.header.searchPlaceholder}
               </span>
               <span className="search-trigger-icon" aria-hidden="true">
                 <SearchIcon />
@@ -363,6 +376,7 @@ export default function Header() {
           )}
 
           <div className="header-actions">
+            <LanguageSwitcher />
             {user ? (
               <div className="profile-menu-wrap">
                 <button
@@ -371,7 +385,7 @@ export default function Header() {
                   onClick={() => setProfileOpen((o) => !o)}
                   aria-expanded={profileOpen}
                   aria-haspopup="true"
-                  aria-label="प्रोफाइल मेनू"
+                  aria-label={t.header.account}
                 >
                   <span className="icon-action-glyph">
                     {user.photoURL ? (
@@ -380,7 +394,7 @@ export default function Header() {
                       <UserIcon />
                     )}
                   </span>
-                  <span className="icon-action-label">{user.displayName?.split(" ")[0] ?? "खाते"}</span>
+                  <span className="icon-action-label">{user.displayName?.split(" ")[0] ?? t.header.account}</span>
                 </button>
                 {profileOpen && (
                   <div className="profile-dropdown" role="menu">
@@ -393,7 +407,7 @@ export default function Header() {
                         router.push("/orders");
                       }}
                     >
-                      माझे ऑर्डर
+                      {tr.myOrders}
                     </button>
                     <button
                       type="button"
@@ -403,7 +417,7 @@ export default function Header() {
                         signOutUser().catch(() => {});
                       }}
                     >
-                      साइन आउट
+                      {tr.signOut}
                     </button>
                   </div>
                 )}
@@ -412,13 +426,13 @@ export default function Header() {
               <button
                 type="button"
                 className="icon-action"
-                onClick={() => signInWithGoogle().catch(() => showToast("साइन इन अयशस्वी"))}
-                aria-label="Google ने साइन इन करा"
+                onClick={() => signInWithGoogle().catch(() => showToast(tr.signInFail))}
+                aria-label={tr.signIn}
               >
                 <span className="icon-action-glyph">
                   <UserIcon />
                 </span>
-                <span className="icon-action-label">साइन इन</span>
+                <span className="icon-action-label">{tr.signIn}</span>
               </button>
             )}
 
@@ -437,7 +451,7 @@ export default function Header() {
                   </span>
                 )}
               </span>
-              <span className="icon-action-label">आवडते</span>
+              <span className="icon-action-label">{t.header.wishlist}</span>
             </button>
 
             <button
@@ -450,14 +464,14 @@ export default function Header() {
                 <CartIcon />
                 <span className="count-badge">{cartCount}</span>
               </span>
-              <span className="icon-action-label">कार्ट</span>
+              <span className="icon-action-label">{t.header.cart}</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Sticky navigation */}
-      <nav className="main-nav" aria-label="मुख्य मेनू">
+      <nav className="main-nav" aria-label={t.nav.aria}>
         <div className="container nav-inner">
           <ul className="nav-list">
             <li className="nav-item">
@@ -471,7 +485,7 @@ export default function Header() {
                 aria-current={homeActive ? "page" : undefined}
               >
                 <HomeIcon />
-                <span>होम</span>
+                <span>{t.nav.home}</span>
               </a>
             </li>
 
@@ -482,7 +496,7 @@ export default function Header() {
                 onClick={handleAll}
               >
                 <GridIcon />
-                <span>सर्व उत्पादने</span>
+                <span>{t.nav.allProducts}</span>
               </button>
             </li>
 
@@ -505,13 +519,13 @@ export default function Header() {
                 aria-haspopup="true"
                 onClick={() => setDropdown("gomay")}
               >
-                <span>गोमय उत्पादने</span>
+                <span>{t.nav.gomay}</span>
                 <ChevronDownIcon className="nav-chevron" />
               </button>
               <ul className="dropdown">
                 <li>
                   <button type="button" onClick={() => handleGroup("gomay")}>
-                    सर्व गोमय उत्पादने
+                    {t.nav.gomayAll}
                   </button>
                 </li>
                 {GOMAY_LINKS.map((product) => (
@@ -520,8 +534,8 @@ export default function Header() {
                       type="button"
                       onClick={() => handleGroup(`item:${product.slug}`)}
                     >
-                      {product.name.mr}
-                      {product.line2 ? ` ${product.line2.mr}` : ""}
+                      {pick(product.name, lang)}
+                      {product.line2 ? ` ${pick(product.line2, lang)}` : ""}
                     </button>
                   </li>
                 ))}
@@ -536,7 +550,7 @@ export default function Header() {
                   handleGroup(GHEE_PRODUCT ? "item:ghee" : "ghee")
                 }
               >
-                <span>गायीचे तूप</span>
+                <span>{t.nav.ghee}</span>
               </button>
             </li>
 
@@ -559,13 +573,13 @@ export default function Header() {
                 aria-haspopup="true"
                 onClick={() => setDropdown("puja")}
               >
-                <span>धार्मिक साहित्य</span>
+                <span>{t.nav.puja}</span>
                 <ChevronDownIcon className="nav-chevron" />
               </button>
               <ul className="dropdown">
                 <li>
                   <button type="button" onClick={() => handleGroup("puja")}>
-                    सर्व धार्मिक साहित्य
+                    {t.nav.pujaAll}
                   </button>
                 </li>
                 {PUJA_LINKS.map((product) => (
@@ -574,7 +588,7 @@ export default function Header() {
                       type="button"
                       onClick={() => handleGroup(`item:${product.slug}`)}
                     >
-                      {product.name.mr}
+                      {pick(product.name, lang)}
                     </button>
                   </li>
                 ))}
@@ -590,7 +604,7 @@ export default function Header() {
                   goSection("about");
                 }}
               >
-                <span>आमच्याबद्दल</span>
+                <span>{t.nav.about}</span>
               </a>
             </li>
 
@@ -603,7 +617,7 @@ export default function Header() {
                   goSection("contact");
                 }}
               >
-                <span>संपर्क</span>
+                <span>{t.nav.contact}</span>
               </a>
             </li>
           </ul>
@@ -612,13 +626,13 @@ export default function Header() {
             ref={menuButtonRef}
             type="button"
             className="nav-toggle"
-            aria-label="मेनू उघडा"
+            aria-label={t.header.openMenu}
             aria-expanded={menuOpen}
             aria-controls="mobile-menu"
             onClick={() => setMenuOpen(true)}
           >
             <MenuIcon />
-            <span>मेनू</span>
+            <span>{t.header.menu}</span>
           </button>
         </div>
       </nav>
@@ -630,7 +644,7 @@ export default function Header() {
           className="mobile-menu"
           role="dialog"
           aria-modal="true"
-          aria-label="मोबाइल मेनू"
+          aria-label={t.header.mobileMenu}
         >
           <div className="mobile-menu-head">
             <span className="mobile-menu-brand">
@@ -648,7 +662,7 @@ export default function Header() {
                   0,
                 );
               }}
-              aria-label="मेनू बंद करा"
+              aria-label={t.header.closeMenu}
             >
               <CloseIcon />
             </button>
@@ -656,19 +670,19 @@ export default function Header() {
 
           <div className="mobile-menu-body">
             <button type="button" className="mobile-link" onClick={goHome}>
-              <HomeIcon /> होम
+              <HomeIcon /> {t.nav.home}
             </button>
             <button type="button" className="mobile-link" onClick={() => { showAll(true); closeMenu(); }}>
-              <GridIcon /> सर्व उत्पादने
+              <GridIcon /> {t.nav.allProducts}
             </button>
 
             <details className="mobile-group">
               <summary>
-                गोमय उत्पादने <ChevronDownIcon />
+                {t.nav.gomay} <ChevronDownIcon />
               </summary>
               <div className="mobile-sub">
                 <button type="button" onClick={() => handleMobileGroup("gomay")}>
-                  सर्व गोमय उत्पादने
+                  {t.nav.gomayAll}
                 </button>
                 {GOMAY_LINKS.map((product) => (
                   <button
@@ -676,7 +690,7 @@ export default function Header() {
                     type="button"
                     onClick={() => handleMobileGroup(`item:${product.slug}`)}
                   >
-                    {product.name.mr}
+                    {pick(product.name, lang)}
                   </button>
                 ))}
               </div>
@@ -687,16 +701,16 @@ export default function Header() {
               className="mobile-link"
               onClick={() => handleMobileGroup("item:ghee")}
             >
-              गायीचे तूप
+              {t.nav.ghee}
             </button>
 
             <details className="mobile-group">
               <summary>
-                धार्मिक साहित्य <ChevronDownIcon />
+                {t.nav.puja} <ChevronDownIcon />
               </summary>
               <div className="mobile-sub">
                 <button type="button" onClick={() => handleMobileGroup("puja")}>
-                  सर्व धार्मिक साहित्य
+                  {t.nav.pujaAll}
                 </button>
                 {PUJA_LINKS.map((product) => (
                   <button
@@ -704,20 +718,20 @@ export default function Header() {
                     type="button"
                     onClick={() => handleMobileGroup(`item:${product.slug}`)}
                   >
-                    {product.name.mr}
+                    {pick(product.name, lang)}
                   </button>
                 ))}
               </div>
             </details>
 
             <button type="button" className="mobile-link" onClick={() => goSection("about")}>
-              आमच्याबद्दल
+              {t.nav.about}
             </button>
             <button type="button" className="mobile-link" onClick={() => goSection("faq")}>
-              सामान्य प्रश्न
+              {t.nav.faq}
             </button>
             <button type="button" className="mobile-link" onClick={() => goSection("contact")}>
-              संपर्क
+              {t.nav.contact}
             </button>
 
             <div className="mobile-menu-actions">
@@ -734,7 +748,7 @@ export default function Header() {
                   closeMenu();
                 }}
               >
-                <HeartIcon /> आवडते उत्पादन ({wishlist.length})
+                <HeartIcon /> {t.header.wishlist} ({wishlist.length})
               </button>
             </div>
           </div>
@@ -742,20 +756,20 @@ export default function Header() {
       )}
       {/* Mobile bottom bar */}
       <nav className="mobile-bottom-bar" aria-label="मोबाइल नेव्हिगेशन">
-        <button type="button" className="mbb-item" onClick={goHome} aria-label="होम">
+        <button type="button" className="mbb-item" onClick={goHome} aria-label={t.nav.home}>
           <HomeIcon />
-          <span>होम</span>
+          <span>{t.nav.home}</span>
         </button>
-        <button type="button" className="mbb-item" onClick={openCart} aria-label="कार्ट">
+        <button type="button" className="mbb-item" onClick={openCart} aria-label={t.header.cart}>
           <span className="mbb-glyph">
             <CartIcon />
             {cartCount > 0 && <span className="mbb-badge">{cartCount}</span>}
           </span>
-          <span>कार्ट</span>
+          <span>{t.header.cart}</span>
         </button>
-        <button type="button" className="mbb-item" onClick={() => router.push("/orders")} aria-label="ऑर्डर">
+        <button type="button" className="mbb-item" onClick={() => router.push("/orders")} aria-label={tr.orders}>
           <GridIcon />
-          <span>ऑर्डर</span>
+          <span>{tr.orders}</span>
         </button>
         {user ? (
           <div className="profile-menu-wrap mbb-profile-wrap">
@@ -763,7 +777,7 @@ export default function Header() {
               type="button"
               className="mbb-item"
               onClick={() => setProfileOpen((o) => !o)}
-              aria-label="प्रोफाइल"
+              aria-label={tr.profile}
             >
               <span className="mbb-glyph">
                 {user.photoURL ? (
@@ -772,7 +786,7 @@ export default function Header() {
                   <UserIcon />
                 )}
               </span>
-              <span>प्रोफाइल</span>
+              <span>{tr.profile}</span>
             </button>
             {profileOpen && (
               <div className="profile-dropdown" role="menu">
@@ -804,11 +818,11 @@ export default function Header() {
           <button
             type="button"
             className="mbb-item"
-            onClick={() => signInWithGoogle().catch(() => showToast("साइन इन अयशस्वी"))}
-            aria-label="साइन इन"
+            onClick={() => signInWithGoogle().catch(() => showToast(tr.signInFail))}
+            aria-label={tr.signIn}
           >
             <UserIcon />
-            <span>प्रोफाइल</span>
+            <span>{tr.profile}</span>
           </button>
         )}
       </nav>
@@ -837,7 +851,7 @@ export default function Header() {
                     setAdminOpen(false);
                     router.push("/admin");
                   } else {
-                    showToast("चुकीचा कोड");
+                    showToast(tr.wrongCode);
                   }
                 }}
               >

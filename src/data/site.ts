@@ -27,6 +27,8 @@ export type Product = {
   name: Localized;
   line2?: Localized;
   image: string;
+  /** All product images; the main image is first. */
+  images?: string[];
   imageAlt: Localized;
   /** Price for one unit (one piece, one kg, one packet or one pair). */
   unitPrice: number;

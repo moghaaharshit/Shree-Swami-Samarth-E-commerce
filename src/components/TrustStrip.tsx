@@ -1,3 +1,5 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import {
   BoxIcon,
@@ -7,6 +9,7 @@ import {
   ShieldCheckIcon,
 } from "@/components/Icons";
 import { TRUST_BADGES } from "@/data/site";
+import { useStore } from "@/components/StoreProvider";
 
 const ICONS = {
   leaf: LeafIcon,
@@ -17,12 +20,14 @@ const ICONS = {
 } as const;
 
 export default function TrustStrip() {
+  const { t } = useStore();
   return (
-    <section className="trust-strip" aria-label="आमची वैशिष्ट्ये">
+    <section className="trust-strip" aria-label={t.trust.aria}>
       <div className="container">
         <ul className="trust-grid">
           {TRUST_BADGES.map((badge, i) => {
             const Icon = ICONS[badge.icon];
+            const text = t.trust.items[i] ?? { top: badge.top, bottom: badge.bottom };
             return (
               <li
                 key={badge.top}
@@ -34,8 +39,8 @@ export default function TrustStrip() {
                   <Icon />
                 </span>
                 <span className="trust-text">
-                  <strong>{badge.top}</strong>
-                  <span>{badge.bottom}</span>
+                  <strong>{text.top}</strong>
+                  <span>{text.bottom}</span>
                 </span>
               </li>
             );

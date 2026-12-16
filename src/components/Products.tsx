@@ -11,21 +11,14 @@ import {
 } from "@/components/Icons";
 import { SectionTitle, Wheat } from "@/components/Ornaments";
 import { useStore } from "@/components/StoreProvider";
-import { formatINR, variantText } from "@/lib/utils";
+import { formatINR } from "@/lib/utils";
+import { fill, productName, variantLabel } from "@/i18n/format";
 
-const CHIPS = [
-  { key: "featured", label: "लोकप्रिय" },
-  { key: "all", label: "सर्व उत्पादने" },
-  { key: "gomay", label: "गोमय उत्पादने" },
-  { key: "ghee", label: "गायीचे तूप" },
-  { key: "puja", label: "धार्मिक साहित्य" },
-  { key: "wishlist", label: "आवडते" },
-] as const;
-
-type ChipKey = (typeof CHIPS)[number]["key"];
+const CHIP_KEYS = ["featured", "all", "gomay", "ghee", "puja", "wishlist"] as const;
+type ChipKey = (typeof CHIP_KEYS)[number];
 
 export default function Products({
-  title = "लोकप्रिय उत्पादने",
+  title,
   clearShowsAll = false,
   simple = false,
 }: {
@@ -49,6 +42,8 @@ export default function Products({
     showWishlist,
     toggleWishlist,
     addToCart,
+    lang,
+    t,
   } = useStore();
 
   const [selectedVariant, setSelectedVariant] = useState<
@@ -71,6 +66,8 @@ export default function Products({
     } else showGroup(key, false);
   };
 
+  const heading = title ?? (view === "all" ? t.products.allLabel : t.products.title);
+
   return (
     <section
       className="products-section"
@@ -82,7 +79,7 @@ export default function Products({
           <div className="products-heading-row">
             <Wheat className="products-wheat products-wheat-left" />
             <SectionTitle id="products-title" className="products-title">
-              {title}
+              {heading}
             </SectionTitle>
             <Wheat className="products-wheat products-wheat-right" />
           </div>
@@ -92,19 +89,19 @@ export default function Products({
           <div
             className="filter-chips"
             role="group"
-            aria-label="उत्पादने फिल्टर करा"
+            aria-label={t.products.filterAria}
             data-reveal
           >
-            {CHIPS.map((chip) => (
+            {CHIP_KEYS.map((key) => (
               <button
-                key={chip.key}
+                key={key}
                 type="button"
-                className={`filter-chip${isChipActive(chip.key) ? " is-active" : ""}`}
-                aria-pressed={isChipActive(chip.key)}
-                onClick={() => handleChip(chip.key)}
+                className={`filter-chip${isChipActive(key) ? " is-active" : ""}`}
+                aria-pressed={isChipActive(key)}
+                onClick={() => handleChip(key)}
               >
-                {chip.label}
-                {chip.key === "wishlist" && wishlist.length > 0 && (
+                {t.products.chips[key]}
+                {key === "wishlist" && wishlist.length > 0 && (
                   <span className="filter-chip-count">{wishlist.length}</span>
                 )}
               </button>
@@ -119,14 +116,14 @@ export default function Products({
               <span className="status-dot" aria-hidden="true">
                 •
               </span>
-              {displayedProducts.length} उत्पादने
+              {fill(t.products.countTemplate, displayedProducts.length)}
             </p>
             <button
               type="button"
               className="clear-filter"
               onClick={() => (clearShowsAll ? showAll(false) : clearFilters(false))}
             >
-              फिल्टर काढा
+              {t.products.clear}
             </button>
           </div>
         )}
@@ -138,20 +135,20 @@ export default function Products({
             </span>
             <h3>
               {wishlistOnly
-                ? "तुमची आवडती यादी रिकामी आहे"
-                : "कोणतेही उत्पादन सापडले नाही"}
+                ? t.products.emptyWishTitle
+                : t.products.emptySearchTitle}
             </h3>
             <p>
               {wishlistOnly
-                ? "उत्पादनावरील हृदयाच्या चिन्हावर क्लिक करून आवडती उत्पादने जोडा."
-                : "कृपया दुसरा शब्द शोधा किंवा सर्व उत्पादने पहा."}
+                ? t.products.emptyWishText
+                : t.products.emptySearchText}
             </p>
             <button
               type="button"
               className="btn btn-primary"
               onClick={() => showAll(false)}
             >
-              सर्व उत्पादने पहा
+              {t.products.viewAll}
             </button>
           </div>
         ) : (
@@ -163,6 +160,7 @@ export default function Products({
                   ? variantIndex
                   : 0;
               const liked = wishlist.includes(product.slug);
+              const name = productName(product, lang);
               return (
                 <article
                   key={product.slug}
@@ -179,8 +177,8 @@ export default function Products({
                     aria-pressed={liked}
                     aria-label={
                       liked
-                        ? `${product.name.mr} आवडत्यांमधून काढा`
-                        : `${product.name.mr} आवडत्यांमध्ये जोडा`
+                        ? `${name} – ${t.products.wishlistRemove}`
+                        : `${name} – ${t.products.wishlistAdd}`
                     }
                   >
                     <HeartIcon filled={liked} />
@@ -190,7 +188,7 @@ export default function Products({
                     <div className="product-image-wrap">
                       <Image
                         src={product.image}
-                        alt={product.imageAlt.mr}
+                        alt={product.imageAlt[lang]}
                         fill
                         sizes="(max-width: 600px) 86vw, (max-width: 1000px) 42vw, 280px"
                         className="product-img"
@@ -204,9 +202,9 @@ export default function Products({
                       className="product-name"
                     >
                       <Link href={`/products/${product.slug}`}>
-                        <span>{product.name.mr}</span>
+                        <span>{product.name[lang]}</span>
                         {product.line2 && (
-                          <span className="product-line2">{product.line2.mr}</span>
+                          <span className="product-line2">{product.line2[lang]}</span>
                         )}
                       </Link>
                     </h3>
@@ -215,7 +213,7 @@ export default function Products({
                       <span className="price-value">
                         ₹{formatINR(product.unitPrice)}
                       </span>{" "}
-                      <span className="price-unit">{product.unitKey === "kg" ? "प्रति किलो" : product.unitKey === "pair" ? "प्रति जोडी" : product.unitKey === "packet" ? "प्रति पॅकेट" : "प्रति नग"}</span>
+                      <span className="price-unit">{t.units[product.unitKey]}</span>
                     </p>
 
                     <div className="product-controls">
@@ -223,7 +221,7 @@ export default function Products({
                         htmlFor={`variant-${product.slug}`}
                         className="sr-only"
                       >
-                        {product.name.mr} – पॅक निवडा
+                        {name} – {t.products.selectVariant}
                       </label>
                       <div className="select-wrap">
                         <select
@@ -236,11 +234,17 @@ export default function Products({
                             }))
                           }
                         >
-                          {product.variants.map((variant, vIndex) => (
-                            <option key={variant.id} value={vIndex}>
-                              {variantText(variant)} (₹{formatINR(variant.price)})
-                            </option>
-                          ))}
+                          {product.variants.map((variant, vIndex) => {
+                            const hasCustomLabel =
+                              typeof variant.label === "string" && variant.label.length > 0;
+                            return (
+                              <option key={variant.id} value={vIndex}>
+                                {hasCustomLabel
+                                  ? `${variant.label} (₹${formatINR(variant.price)})`
+                                  : variantLabel(variant, lang, t)}
+                              </option>
+                            );
+                          })}
                         </select>
                         <ChevronDownIcon className="select-chevron" />
                       </div>
@@ -251,7 +255,7 @@ export default function Products({
                         onClick={() => addToCart(product, safeIndex)}
                       >
                         <CartIcon />
-                        <span>कार्टमध्ये जोडा</span>
+                        <span>{t.products.addToCart}</span>
                       </button>
                     </div>
                   </div>

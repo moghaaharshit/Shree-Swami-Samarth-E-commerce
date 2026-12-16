@@ -14,12 +14,15 @@ import { PRODUCTS, type GroupKey, type Product, type Variant } from "@/data/site
 import { scrollToId } from "@/lib/utils";
 import { fetchStoredProducts, storedToProduct } from "@/lib/products";
 import { fetchStoredCategories, type StoredCategory } from "@/lib/categories";
+import { fetchStoredBanners, type StoredBanner } from "@/lib/banners";
 import {
   DEFAULT_SETTINGS,
   fetchSiteSettings,
   type SiteSettings,
 } from "@/lib/settings";
 import { subscribeAuth, signInWithGoogle as firebaseSignIn, signOutUser as firebaseSignOut, type AuthUser } from "@/lib/auth";
+import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
+import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
 
 export type CartLine = {
   id: string;
@@ -74,7 +77,11 @@ type StoreValue = {
   products: Product[];
   catalogReady: boolean;
   customCategories: StoredCategory[];
+  banners: StoredBanner[];
   site: SiteSettings;
+  lang: Locale;
+  setLang: (locale: Locale) => void;
+  t: Dictionary;
   displayedProducts: Product[];
   activeFilterLabel: string;
   isFiltered: boolean;
@@ -87,6 +94,7 @@ type StoreValue = {
 };
 
 const STORAGE_KEY = "sss-gaushala-store-v1";
+const LANG_STORAGE_KEY = "sss-lang";
 
 const StoreContext = createContext<StoreValue | null>(null);
 
@@ -123,7 +131,9 @@ export function StoreProvider({ children, initialView = "featured" }: { children
 
   const [customProducts, setCustomProducts] = useState<Product[]>([]);
   const [customCategories, setCustomCategories] = useState<StoredCategory[]>([]);
+  const [banners, setBanners] = useState<StoredBanner[]>([]);
   const [site, setSite] = useState<SiteSettings>(DEFAULT_SETTINGS);
+  const [lang, setLangState] = useState<Locale>(DEFAULT_LOCALE);
   const [catalogReady, setCatalogReady] = useState(false);
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState<GroupFilter>("all");
@@ -176,6 +186,27 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     setHydrated(true);
   }, []);
 
+  // Restore the saved language choice.
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(LANG_STORAGE_KEY);
+      if (saved && isLocale(saved)) setLangState(saved);
+    } catch {}
+  }, []);
+
+  // Keep the html lang attribute and saved language in sync.
+  useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = lang;
+    }
+    try {
+      window.localStorage.setItem(LANG_STORAGE_KEY, lang);
+    } catch {}
+  }, [lang]);
+
+  const setLang = useCallback((locale: Locale) => setLangState(locale), []);
+  const t = useMemo(() => getDictionary(lang), [lang]);
+
   // Load site settings (name, contact info) from the admin panel.
   useEffect(() => {
     let active = true;
@@ -202,6 +233,19 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     fetchStoredCategories()
       .then((list) => {
         if (active) setCustomCategories(list);
+      })
+      .catch((err) => console.error(err));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Load banners added from the admin panel.
+  useEffect(() => {
+    let active = true;
+    fetchStoredBanners()
+      .then((list) => {
+        if (active) setBanners(list);
       })
       .catch((err) => console.error(err));
     return () => {
@@ -588,7 +632,11 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       products,
       catalogReady,
       customCategories,
+      banners,
       site,
+      lang,
+      setLang,
+      t,
       displayedProducts,
       activeFilterLabel,
       isFiltered,
@@ -631,7 +679,11 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       products,
       catalogReady,
       customCategories,
+      banners,
       site,
+      lang,
+      setLang,
+      t,
       displayedProducts,
       activeFilterLabel,
       isFiltered,

@@ -1,22 +1,24 @@
+"use client";
+
 import type { CSSProperties } from "react";
 import { PlusIcon } from "@/components/Icons";
 import { SectionTitle } from "@/components/Ornaments";
-import { FAQS } from "@/data/site";
+import { useStore } from "@/components/StoreProvider";
 
 export default function Faq() {
+  const { t } = useStore();
   return (
     <section className="faq-section" id="faq" aria-labelledby="faq-title">
       <div className="container faq-container">
         <div data-reveal>
-          <SectionTitle id="faq-title">सामान्य प्रश्न</SectionTitle>
+          <SectionTitle id="faq-title">{t.faq.title}</SectionTitle>
         </div>
         <p className="faq-lead" data-reveal>
-          ऑर्डर, डिलिव्हरी व उत्पादनांबद्दल तुमच्या मनातील काही प्रश्न असतील तर
-          खालील उत्तरे पहा.
+          {t.faq.lead}
         </p>
 
         <div className="faq-list">
-          {FAQS.map((faq, i) => (
+          {t.faq.items.map((faq, i) => (
             <details
               key={faq.q}
               name="faq"

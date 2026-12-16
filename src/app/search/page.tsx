@@ -12,13 +12,13 @@ import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import Toast from "@/components/Toast";
 
 function SearchInner() {
-  const { showAll } = useStore();
+  const { showAll, t } = useStore();
   useEffect(() => {
     showAll(false);
   }, [showAll]);
   return (
     <main id="main" style={{ paddingTop: "1rem" }}>
-      <Products title="सर्व उत्पादने" simple />
+      <Products title={t.products.allLabel} simple />
     </main>
   );
 }

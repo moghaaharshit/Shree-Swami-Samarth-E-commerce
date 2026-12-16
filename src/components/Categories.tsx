@@ -5,9 +5,10 @@ import { useRef, type CSSProperties, type PointerEvent as ReactPointerEvent } fr
 import { SectionTitle } from "@/components/Ornaments";
 import { useStore } from "@/components/StoreProvider";
 import { CATEGORIES } from "@/data/site";
+import { pick } from "@/i18n/config";
 
 export default function Categories() {
-  const { showGroup, customCategories } = useStore();
+  const { showGroup, customCategories, lang, t } = useStore();
   const scrollerRef = useRef<HTMLDivElement>(null);
   const drag = useRef({ active: false, startX: 0, startScroll: 0, moved: false, pointerId: -1 });
 
@@ -75,7 +76,7 @@ export default function Categories() {
     >
       <div className="container">
         <div data-reveal>
-          <SectionTitle id="categories-title">उत्पादनांच्या श्रेणी</SectionTitle>
+          <SectionTitle id="categories-title">{t.categories.title}</SectionTitle>
         </div>
 
         <div
@@ -95,21 +96,21 @@ export default function Categories() {
               data-reveal
               style={{ "--d": `${i * 70}ms` } as CSSProperties}
               onClick={() => showGroup(category.filter, true)}
-              aria-label={`${category.name.mr} उत्पादने पहा`}
+              aria-label={`${pick(category.name, lang)} – ${t.categories.viewAria}`}
             >
               <span className="category-image">
                 <Image
                   src={category.image}
-                  alt={category.imageAlt.mr}
+                  alt={pick(category.imageAlt, lang)}
                   fill
                   sizes="(max-width: 560px) 44vw, (max-width: 900px) 28vw, 180px"
                   className="category-img"
                   draggable={false}
                 />
               </span>
-              <span className="category-name">{category.name.mr}</span>
+              <span className="category-name">{pick(category.name, lang)}</span>
               {category.line2 && (
-                <span className="category-line2">{category.line2.mr}</span>
+                <span className="category-line2">{pick(category.line2, lang)}</span>
               )}
             </button>
           ))}
@@ -122,7 +123,7 @@ export default function Categories() {
               data-reveal
               style={{ "--d": `${(CATEGORIES.length + i) * 70}ms` } as CSSProperties}
               onClick={() => showGroup(`cat:${category.slug}`, true)}
-              aria-label={`${category.name} उत्पादने पहा`}
+              aria-label={`${category.name} – ${t.categories.viewAria}`}
             >
               <span className="category-image">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

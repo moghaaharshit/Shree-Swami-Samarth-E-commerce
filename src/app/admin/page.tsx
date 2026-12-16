@@ -16,8 +16,9 @@ import OrderCard from "@/components/OrderCard";
 import AdminProducts from "@/components/AdminProducts";
 import AdminCategories from "@/components/AdminCategories";
 import AdminGeneral from "@/components/AdminGeneral";
+import AdminBanners from "@/components/AdminBanners";
 
-type AdminView = "orders" | "products" | "categories" | "general";
+type AdminView = "orders" | "products" | "categories" | "banners" | "general";
 
 const ORDER_FILTERS: { key: "all" | OrderStatus; label: string }[] = [
   { key: "all", label: "सर्व" },
@@ -244,6 +245,16 @@ export default function AdminPage() {
           </button>
           <button
             type="button"
+            className={`admin-sidebar-item${view === "banners" ? " is-active" : ""}`}
+            onClick={() => {
+              setView("banners");
+              setSidebarOpen(false);
+            }}
+          >
+            🖼️ बॅनर
+          </button>
+          <button
+            type="button"
             className={`admin-sidebar-item${view === "general" ? " is-active" : ""}`}
             onClick={() => {
               setView("general");
@@ -262,6 +273,8 @@ export default function AdminPage() {
             <AdminProducts />
           ) : view === "categories" ? (
             <AdminCategories />
+          ) : view === "banners" ? (
+            <AdminBanners />
           ) : view === "general" ? (
             <AdminGeneral onSaved={(s) => setSiteName(s.name)} />
           ) : (

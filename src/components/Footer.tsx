@@ -11,12 +11,13 @@ import {
 import { useStore } from "@/components/StoreProvider";
 import { PRODUCTS } from "@/data/site";
 import { scrollToId, scrollToTop } from "@/lib/utils";
+import { pick } from "@/i18n/config";
 
 export default function Footer() {
-  const { showGroup, showAll, site } = useStore();
+  const { showGroup, showAll, site, lang, t } = useStore();
   const year = new Date().getFullYear();
   const whatsappLink = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
-    `नमस्कार, मला ${site.name} च्या उत्पादनांबद्दल माहिती हवी आहे.`,
+    t.footer.whatsappMsg.replace("{0}", site.name),
   )}`;
 
   const goTo = (id: string) => {
@@ -32,7 +33,7 @@ export default function Footer() {
           <div className="footer-logo-tile">
             <Image
               src="/images/logo-cow.png"
-              alt={`${site.name} लोगो`}
+              alt={t.footer.logoAlt}
               width={96}
               height={72}
               className="footer-logo"
@@ -42,49 +43,49 @@ export default function Footer() {
           <p>{site.description}</p>
         </div>
 
-        <nav className="footer-col" aria-label="महत्त्वाच्या लिंक्स">
-          <h3>महत्त्वाच्या लिंक्स</h3>
+        <nav className="footer-col" aria-label={t.footer.linksAria}>
+          <h3>{t.footer.linksTitle}</h3>
           <ul>
             <li>
               <button type="button" onClick={() => goTo("home")}>
-                होम
+                {t.footer.home}
               </button>
             </li>
             <li>
               <button type="button" onClick={() => showAll(true)}>
-                सर्व उत्पादने
+                {t.footer.allProducts}
               </button>
             </li>
             <li>
               <button type="button" onClick={() => showGroup("gomay", true)}>
-                गोमय उत्पादने
+                {t.footer.gomay}
               </button>
             </li>
             <li>
               <button type="button" onClick={() => showGroup("item:ghee", true)}>
-                गायीचे तूप
+                {t.footer.ghee}
               </button>
             </li>
             <li>
               <button type="button" onClick={() => showGroup("puja", true)}>
-                धार्मिक साहित्य
+                {t.footer.puja}
               </button>
             </li>
             <li>
               <button type="button" onClick={() => goTo("about")}>
-                आमच्याबद्दल
+                {t.footer.about}
               </button>
             </li>
             <li>
               <button type="button" onClick={() => goTo("faq")}>
-                सामान्य प्रश्न
+                {t.footer.faq}
               </button>
             </li>
           </ul>
         </nav>
 
-        <nav className="footer-col" aria-label="आमची उत्पादने">
-          <h3>आमची उत्पादने</h3>
+        <nav className="footer-col" aria-label={t.footer.productsAria}>
+          <h3>{t.footer.productsTitle}</h3>
           <ul>
             {PRODUCTS.map((product) => (
               <li key={product.slug}>
@@ -92,8 +93,8 @@ export default function Footer() {
                   type="button"
                   onClick={() => showGroup(`item:${product.slug}`, true)}
                 >
-                  {product.name.mr}
-                  {product.line2 ? ` ${product.line2.mr}` : ""}
+                  {pick(product.name, lang)}
+                  {product.line2 ? ` ${pick(product.line2, lang)}` : ""}
                 </button>
               </li>
             ))}
@@ -101,7 +102,7 @@ export default function Footer() {
         </nav>
 
         <div className="footer-col footer-contact">
-          <h3>संपर्क</h3>
+          <h3>{t.footer.contactTitle}</h3>
           <ul className="footer-contact-list">
             <li>
               <span className="footer-contact-icon" aria-hidden="true">
@@ -125,7 +126,7 @@ export default function Footer() {
                   href={site.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`गूगल मॅपवर पहा: ${site.addressLines.join(", ")}`}
+                  aria-label={`${t.footer.mapAria}: ${site.addressLines.join(", ")}`}
                 >
                   {site.addressLines.map((line) => (
                     <span key={line}>{line}</span>
@@ -148,7 +149,7 @@ export default function Footer() {
                 <TruckIcon />
               </span>
               <span className="footer-contact-text">
-                <span>संपूर्ण भारतात डिलिव्हरी</span>
+                <span>{t.footer.delivery}</span>
               </span>
             </li>
             <li>
@@ -156,7 +157,7 @@ export default function Footer() {
                 <ClockIcon />
               </span>
               <span className="footer-contact-text">
-                <span>ऑर्डर व चौकशी: फोन किंवा WhatsApp वर</span>
+                <span>{t.footer.orderInfo}</span>
               </span>
             </li>
           </ul>
@@ -168,7 +169,7 @@ export default function Footer() {
             rel="noopener noreferrer"
           >
             <WhatsAppIcon />
-            <span>WhatsApp वर ऑर्डर करा</span>
+            <span>{t.footer.whatsapp}</span>
           </a>
         </div>
       </div>
@@ -176,10 +177,11 @@ export default function Footer() {
       <div className="footer-bottom">
         <div className="container footer-bottom-inner">
           <p>
-            © {year} {site.name}. सर्व हक्क राखीव.
+            © {year} {site.name}. {t.footer.rights}
           </p>
           <p>
-            गोमातेच्या सेवेत • {site.addressLines.slice(1).filter(Boolean).join(", ") || site.tagline}
+            {t.footer.madeWith} •{" "}
+            {site.addressLines.slice(1).filter(Boolean).join(", ") || site.tagline}
           </p>
         </div>
       </div>

@@ -31,7 +31,7 @@ export default function AdminProducts() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
+  const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [sizes, setSizes] = useState<SizeRow[]>(emptySizes());
   const [saving, setSaving] = useState(false);
@@ -63,7 +63,7 @@ export default function AdminProducts() {
     setName("");
     setDescription("");
     setCategorySlug("");
-    setImageUrl("");
+    setImages([]);
     setSizes(emptySizes());
     setFormError("");
     setUploading(false);
@@ -82,7 +82,13 @@ export default function AdminProducts() {
     setName(item.name ?? "");
     setDescription(item.description ?? "");
     setCategorySlug(item.categorySlug ?? "");
-    setImageUrl(item.image ?? "");
+    setImages(
+      Array.isArray(item.images) && item.images.length > 0
+        ? [...new Set([item.image, ...item.images].filter(Boolean))]
+        : item.image
+          ? [item.image]
+          : [],
+    );
     setSizes(
       item.sizes && item.sizes.length > 0
         ? item.sizes.map((s) => ({ label: s.label, price: String(s.price) }))
@@ -99,18 +105,21 @@ export default function AdminProducts() {
   };
 
   const handleImageChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
+    const files = Array.from(event.target.files ?? []);
     event.target.value = "";
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      setFormError("कृपया इमेज फाइल निवडा");
+    if (files.length === 0) return;
+    if (files.some((f) => !f.type.startsWith("image/"))) {
+      setFormError("कृपया इमेज फाइल्स निवडा");
       return;
     }
     setFormError("");
     setUploading(true);
     try {
-      const url = await uploadProductImage(file);
-      setImageUrl(url);
+      const uploaded: string[] = [];
+      for (const file of files) {
+        uploaded.push(await uploadProductImage(file));
+      }
+      setImages((prev) => [...prev, ...uploaded]);
     } catch (err) {
       console.error(err);
       setFormError(
@@ -122,6 +131,9 @@ export default function AdminProducts() {
       setUploading(false);
     }
   };
+
+  const removeImage = (url: string) =>
+    setImages((prev) => prev.filter((urlItem) => urlItem !== url));
 
   const updateSize = (index: number, field: keyof SizeRow, value: string) => {
     setSizes((prev) =>
@@ -142,8 +154,8 @@ export default function AdminProducts() {
       setFormError("उत्पादनाचे नाव टाका");
       return;
     }
-    if (!imageUrl) {
-      setFormError("उत्पादनाची इमेज अपलोड करा");
+    if (images.length === 0) {
+      setFormError("उत्पादनाची कमीत कमी एक इमेज अपलोड करा");
       return;
     }
     const cleanSizes = sizes
@@ -160,7 +172,8 @@ export default function AdminProducts() {
       const payload = {
         name: name.trim(),
         description: description.trim(),
-        image: imageUrl,
+        image: images[0],
+        images,
         sizes: cleanSizes,
         categorySlug: chosenCategory?.slug,
         categoryName: chosenCategory?.name,
@@ -241,6 +254,11 @@ export default function AdminProducts() {
               )}
               {item.categoryName && (
                 <p className="admin-product-hint">श्रेणी: {item.categoryName}</p>
+              )}
+              {item.images && item.images.length > 1 && (
+                <p className="admin-product-hint">
+                  {item.images.length} इमेज
+                </p>
               )}
               <div className="admin-product-sizes">
                 {(item.sizes ?? []).map((size, i) => (
@@ -334,19 +352,39 @@ export default function AdminProducts() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="ap-image">Product Image</label>
+              <label htmlFor="ap-image">Product Images (multiple)</label>
               <input
                 id="ap-image"
                 type="file"
                 accept="image/*"
+                multiple
                 onChange={handleImageChange}
                 disabled={uploading || saving}
               />
+              <p className="admin-product-hint">
+                एक किंवा अनेक इमेज निवडा. पहिली इमेज मुख्य इमेज असेल.
+              </p>
               {uploading && <p className="admin-product-hint">इमेज अपलोड होत आहे...</p>}
-              {imageUrl && !uploading && (
-                <div className="admin-product-preview">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={imageUrl} alt="Product preview" />
+              {images.length > 0 && !uploading && (
+                <div className="admin-image-grid">
+                  {images.map((url, index) => (
+                    <div className="admin-image-tile" key={`${url}-${index}`}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={url} alt={`Product image ${index + 1}`} />
+                      {index === 0 && (
+                        <span className="admin-image-main-tag">मुख्य</span>
+                      )}
+                      <button
+                        type="button"
+                        className="admin-image-remove"
+                        onClick={() => removeImage(url)}
+                        aria-label={`इमेज ${index + 1} काढा`}
+                        disabled={saving}
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>

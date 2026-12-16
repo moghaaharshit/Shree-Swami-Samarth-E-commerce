@@ -4,14 +4,27 @@ import Image from "next/image";
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeftIcon, ArrowRightIcon } from "@/components/Icons";
 import { CornerOrnaments } from "@/components/Ornaments";
+import { useStore } from "@/components/StoreProvider";
 import { HERO_SLIDES } from "@/data/site";
+import { pick } from "@/i18n/config";
 
 const AUTOPLAY_MS = 6500;
 
 export default function Hero() {
+  const { banners, lang, t } = useStore();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
-  const count = HERO_SLIDES.length;
+
+  const hasCustomBanners = banners.length > 0;
+  const count = hasCustomBanners ? banners.length : HERO_SLIDES.length;
+
+  useEffect(() => {
+    setIndex(0);
+  }, [hasCustomBanners, banners.length]);
+
+  useEffect(() => {
+    if (index >= count) setIndex(0);
+  }, [index, count]);
 
   const go = useCallback(
     (step: number) => setIndex((i) => (i + step + count) % count),
@@ -19,7 +32,7 @@ export default function Hero() {
   );
 
   useEffect(() => {
-    if (paused) return;
+    if (paused || count < 2) return;
     const timer = window.setInterval(
       () => setIndex((i) => (i + 1) % count),
       AUTOPLAY_MS,
@@ -31,7 +44,7 @@ export default function Hero() {
     <section
       className="hero-section"
       id="home"
-      aria-label="श्री स्वामी समर्थ गौशाळा – परिचय"
+      aria-label={t.hero.sectionAria}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
@@ -42,84 +55,112 @@ export default function Hero() {
       }}
     >
       <div className="container">
-        <h1 className="sr-only">
-          श्री स्वामी समर्थ गौशाळा, लावणगेरे, सातारा – शुद्ध, नैसर्गिक व सात्विक
-          गोमय व गौउत्पादने
-        </h1>
+        <h1 className="sr-only">{t.hero.h1}</h1>
 
         <div
           className="hero ornate-frame"
           role="region"
           aria-roledescription="carousel"
-          aria-label="श्री स्वामी समर्थ गौशाळेच्या उत्पादनांची झलक"
+          aria-label={t.hero.carouselAria}
         >
-          {HERO_SLIDES.map((slide, i) => {
-            const active = i === index;
-            return (
-              <article
-                key={slide.image}
-                className={`hero-slide${active ? " is-active" : ""}`}
-                aria-hidden={!active}
-                aria-roledescription="slide"
-                aria-label={`स्लाइड ${i + 1} / ${count}: ${slide.title.mr}`}
-              >
-                <div className="hero-media">
-                  <Image
-                    src={slide.image}
-                    alt={slide.imageAlt.mr}
-                    fill
-                    priority={i === 0}
-                    loading={i === 0 ? "eager" : "lazy"}
-                    sizes="(max-width: 768px) 100vw, 1440px"
-                    className="hero-img"
-                  />
-                </div>
+          {hasCustomBanners
+            ? banners.map((banner, i) => {
+                const active = i === index;
+                return (
+                  <article
+                    key={banner.id ?? `${banner.image}-${i}`}
+                    className={`hero-slide${active ? " is-active" : ""}`}
+                    aria-hidden={!active}
+                    aria-roledescription="slide"
+                    aria-label={`स्लाइड ${i + 1} / ${count}`}
+                  >
+                    <div className="hero-media">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={banner.image}
+                        alt=""
+                        className="hero-img banner-bg-img"
+                        loading={i === 0 ? "eager" : "lazy"}
+                      />
+                    </div>
 
-                <div className="hero-content">
-                  <h2 className="hero-title">{slide.title.mr}</h2>
-                  <p className="hero-subtitle">{slide.subtitle.mr}</p>
-                  <p className="hero-badge">
-                    <span>{slide.badge.mr[0]}</span>
-                    <span>{slide.badge.mr[1]}</span>
-                  </p>
-                  <p className="hero-footer">{slide.footer.mr}</p>
-                </div>
-              </article>
-            );
-          })}
+                    <div className="hero-content">
+                      <p className="hero-banner-text">{banner.text}</p>
+                    </div>
+                  </article>
+                );
+              })
+            : HERO_SLIDES.map((slide, i) => {
+                const active = i === index;
+                return (
+                  <article
+                    key={slide.image}
+                    className={`hero-slide${active ? " is-active" : ""}`}
+                    aria-hidden={!active}
+                    aria-roledescription="slide"
+                    aria-label={`${i + 1} / ${count}: ${pick(slide.title, lang)}`}
+                  >
+                    <div className="hero-media">
+                      <Image
+                        src={slide.image}
+                        alt={pick(slide.imageAlt, lang)}
+                        fill
+                        priority={i === 0}
+                        loading={i === 0 ? "eager" : "lazy"}
+                        sizes="(max-width: 768px) 100vw, 1440px"
+                        className="hero-img"
+                      />
+                    </div>
+
+                    <div className="hero-content">
+                      <h2 className="hero-title">{pick(slide.title, lang)}</h2>
+                      <p className="hero-subtitle">{pick(slide.subtitle, lang)}</p>
+                      <p className="hero-badge">
+                        <span>{pick(slide.badge, lang)[0]}</span>
+                        <span>{pick(slide.badge, lang)[1]}</span>
+                      </p>
+                      <p className="hero-footer">{pick(slide.footer, lang)}</p>
+                    </div>
+                  </article>
+                );
+              })}
 
           <CornerOrnaments />
 
-          <button
-            type="button"
-            className="hero-arrow hero-arrow-prev"
-            onClick={() => go(-1)}
-            aria-label="मागील स्लाइड"
-          >
-            <ArrowLeftIcon />
-          </button>
-          <button
-            type="button"
-            className="hero-arrow hero-arrow-next"
-            onClick={() => go(1)}
-            aria-label="पुढील स्लाइड"
-          >
-            <ArrowRightIcon />
-          </button>
-
-          <div className="hero-dots" role="tablist" aria-label="स्लाइड निवडा">
-            {HERO_SLIDES.map((slide, i) => (
+          {count > 1 && (
+            <>
               <button
-                key={slide.image}
                 type="button"
-                role="tab"
-                aria-selected={i === index}
-                aria-label={`स्लाइड ${i + 1}: ${slide.title.mr}`}
-                className={`hero-dot${i === index ? " is-active" : ""}`}
-                onClick={() => setIndex(i)}
-              />
-            ))}
-          </div>
+                className="hero-arrow hero-arrow-prev"
+                onClick={() => go(-1)}
+                aria-label={t.hero.prev}
+              >
+                <ArrowLeftIcon />
+              </button>
+              <button
+                type="button"
+                className="hero-arrow hero-arrow-next"
+                onClick={() => go(1)}
+                aria-label={t.hero.next}
+              >
+                <ArrowRightIcon />
+              </button>
+
+              <div className="hero-dots" role="tablist" aria-label={t.hero.dotsAria}>
+                {Array.from({ length: count }).map((_, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === index}
+                    aria-label={`${i + 1}`}
+                    className={`hero-dot${i === index ? " is-active" : ""}`}
+                    onClick={() => setIndex(i)}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       </div>
     </section>
