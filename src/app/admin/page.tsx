@@ -5,6 +5,7 @@ import Image from "next/image";
 import { MenuIcon, CloseIcon } from "@/components/Icons";
 import { useRouter } from "next/navigation";
 import {
+  deleteOrder,
   fetchOrders,
   normalizeOrderStatus,
   updateOrderStatus,
@@ -39,6 +40,7 @@ export default function AdminPage() {
   const [error, setError] = useState("");
   const [siteName, setSiteName] = useState(DEFAULT_SETTINGS.name);
   const [updatingId, setUpdatingId] = useState("");
+  const [deletingId, setDeletingId] = useState("");
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
 
   useEffect(() => {
@@ -75,6 +77,17 @@ export default function AdminPage() {
 
   useEffect(() => {
     if (authed) loadOrders();
+  }, [authed]);
+
+  // Re-run the 24-hour auto cleanup while the admin panel stays open.
+  useEffect(() => {
+    if (!authed) return;
+    const timer = window.setInterval(() => {
+      fetchOrders()
+        .then((data) => setOrders(data))
+        .catch((err) => console.error(err));
+    }, 10 * 60 * 1000);
+    return () => window.clearInterval(timer);
   }, [authed]);
 
   const handleLogin = (e: React.FormEvent) => {
@@ -114,6 +127,22 @@ export default function AdminPage() {
       setError("ऑर्डर स्टेटस अपडेट झाला नाही");
     } finally {
       setUpdatingId("");
+    }
+  };
+
+  const handleDeleteOrder = async (order: Order) => {
+    if (!order.id) return;
+    if (!window.confirm(`ऑर्डर #${order.id} डेटाबेसवरून कायमचा काढायचा आहे का?`)) return;
+    setError("");
+    setDeletingId(order.id);
+    try {
+      await deleteOrder(order.id);
+      setOrders((prev) => prev.filter((o) => o.id !== order.id));
+    } catch (err) {
+      console.error(err);
+      setError("ऑर्डर काढला गेला नाही");
+    } finally {
+      setDeletingId("");
     }
   };
 
@@ -335,7 +364,9 @@ export default function AdminPage() {
                     order={order}
                     admin
                     onStatusChange={handleStatusChange}
+                    onDelete={handleDeleteOrder}
                     updating={updatingId === order.id}
+                    deleting={deletingId === order.id}
                   />
                 ))}
               </div>

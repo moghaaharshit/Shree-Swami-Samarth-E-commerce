@@ -3,13 +3,15 @@
 import Image from "next/image";
 import { getProduct } from "@/data/site";
 import { formatINR } from "@/lib/utils";
-import type { Order, OrderStatus } from "@/lib/orders";
+import { normalizeOrderStatus, type Order, type OrderStatus } from "@/lib/orders";
 
 type Props = {
   order: Order;
   admin?: boolean;
   onStatusChange?: (order: Order, status: OrderStatus) => void;
+  onDelete?: (order: Order) => void;
   updating?: boolean;
+  deleting?: boolean;
 };
 
 const statusLabel: Record<string, string> = {
@@ -29,7 +31,9 @@ export default function OrderCard({
   order,
   admin = false,
   onStatusChange,
+  onDelete,
   updating = false,
+  deleting = false,
 }: Props) {
   return (
     <article className="order-card">
@@ -153,6 +157,16 @@ export default function OrderCard({
               </button>
             );
           })}
+          {normalizeOrderStatus(order.status) === "completed" && onDelete && (
+            <button
+              type="button"
+              className="btn btn-outline order-delete-btn"
+              disabled={updating || deleting}
+              onClick={() => onDelete(order)}
+            >
+              {deleting ? "Deleting..." : "🗑️ Delete"}
+            </button>
+          )}
         </div>
       )}
     </article>

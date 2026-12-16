@@ -103,6 +103,11 @@ export async function updateOrderStatus(
   });
 }
 
+/** Delete one order from the database. */
+export async function deleteOrder(id: string): Promise<void> {
+  await deleteDoc(doc(db, ORDERS_COLLECTION, id));
+}
+
 /**
  * Delete orders that are older than 7 days, or completed/rejected orders that
  * have passed the 24 hour hold time. Returns the orders that remain.
