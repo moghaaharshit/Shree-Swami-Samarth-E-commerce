@@ -1,18 +1,43 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { StoreProvider, useStore } from "@/components/StoreProvider";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
-import { SITE } from "@/data/site";
+import CartDrawer from "@/components/CartDrawer";
+import FlyToCart from "@/components/FlyToCart";
+import Toast from "@/components/Toast";
 import { placeOrder, variantLabelFor } from "@/lib/orders";
-import { formatINR, variantText } from "@/lib/utils";
-import { CartIcon, CheckIcon, PhoneIcon, MapPinIcon } from "@/components/Icons";
+import { formatINR } from "@/lib/utils";
+import { CartIcon, PhoneIcon, MapPinIcon } from "@/components/Icons";
+
+type BuyNow = { slug: string; variantIndex: number; qty: number };
+
+type CheckoutItem = {
+  key: string;
+  slug: string;
+  name: string;
+  variantId: string;
+  variantLabel: string;
+  price: number;
+  qty: number;
+  lineTotal: number;
+};
 
 function CheckoutInner() {
   const router = useRouter();
-  const { cartDetails, cartTotal, cartCount, clearCart, showToast, user, signInWithGoogle } = useStore();
+  const {
+    cartDetails,
+    cartTotal,
+    cartCount,
+    clearCart,
+    showToast,
+    user,
+    signInWithGoogle,
+    products,
+    catalogReady,
+  } = useStore();
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
@@ -23,7 +48,80 @@ function CheckoutInner() {
   const [locationLink, setLocationLink] = useState("");
   const [locating, setLocating] = useState(false);
 
-  const hasItems = cartDetails.length > 0;
+  const [buyNow, setBuyNow] = useState<BuyNow | null>(null);
+  const [buyChecked, setBuyChecked] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("sss-buy-now");
+      if (raw) {
+        const parsed = JSON.parse(raw) as Partial<BuyNow>;
+        if (typeof parsed?.slug === "string") {
+          setBuyNow({
+            slug: parsed.slug,
+            variantIndex:
+              typeof parsed.variantIndex === "number" ? parsed.variantIndex : 0,
+            qty: typeof parsed.qty === "number" && parsed.qty > 0 ? parsed.qty : 1,
+          });
+        }
+      }
+    } catch {}
+    setBuyChecked(true);
+  }, []);
+
+  const isBuyNow = buyNow !== null;
+
+  const buyProduct = useMemo(
+    () => (buyNow ? products.find((p) => p.slug === buyNow.slug) : undefined),
+    [buyNow, products],
+  );
+
+  const buyItem = useMemo<CheckoutItem | null>(() => {
+    if (!buyNow || !buyProduct) return null;
+    const safeIndex =
+      buyNow.variantIndex >= 0 && buyNow.variantIndex < buyProduct.variants.length
+        ? buyNow.variantIndex
+        : 0;
+    const variant = buyProduct.variants[safeIndex];
+    if (!variant) return null;
+    const qty = Math.min(99, Math.max(1, Math.floor(buyNow.qty)));
+    return {
+      key: `buy-${buyProduct.slug}-${safeIndex}`,
+      slug: buyProduct.slug,
+      name: `${buyProduct.name.mr}${buyProduct.line2 ? ` ${buyProduct.line2.mr}` : ""}`,
+      variantId: variant.id,
+      variantLabel: variantLabelFor(buyProduct, variant),
+      price: variant.price,
+      qty,
+      lineTotal: variant.price * qty,
+    };
+  }, [buyNow, buyProduct]);
+
+  const items = useMemo<CheckoutItem[]>(() => {
+    if (isBuyNow) return buyItem ? [buyItem] : [];
+    return cartDetails.map(({ line, product, variant }) => ({
+      key: line.id,
+      slug: product.slug,
+      name: `${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""}`,
+      variantId: variant.id,
+      variantLabel: variantLabelFor(product, variant),
+      price: variant.price,
+      qty: line.qty,
+      lineTotal: variant.price * line.qty,
+    }));
+  }, [isBuyNow, buyItem, cartDetails]);
+
+  const total = useMemo(
+    () => (isBuyNow ? (buyItem?.lineTotal ?? 0) : cartTotal),
+    [isBuyNow, buyItem, cartTotal],
+  );
+  const itemCount = useMemo(
+    () => (isBuyNow ? (buyItem?.qty ?? 0) : cartCount),
+    [isBuyNow, buyItem, cartCount],
+  );
+
+  const hasItems = items.length > 0;
+  const buyLoading = isBuyNow && !buyProduct && !catalogReady;
 
   const handleUseLocation = () => {
     if (typeof navigator === "undefined" || !navigator.geolocation) {
@@ -59,7 +157,7 @@ function CheckoutInner() {
       }
     }
     if (!hasItems) {
-      showToast("कार्ट रिकामे आहे");
+      showToast(isBuyNow ? "उत्पादन सापडले नाही" : "कार्ट रिकामे आहे");
       return;
     }
     if (!fullName.trim() || !phone.trim() || !address.trim()) {
@@ -68,26 +166,35 @@ function CheckoutInner() {
     }
     setSubmitting(true);
     try {
-      const items = cartDetails.map(({ product, variant, line }) => ({
-        slug: product.slug,
-        name: `${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""}`,
-        variantId: variant.id,
-        variantLabel: variantLabelFor(product, variant),
-        price: variant.price,
-        qty: line.qty,
-        lineTotal: variant.price * line.qty,
-      }));
       const id = await placeOrder({
-        customer: { fullName: fullName.trim(), phone: phone.trim(), address: address.trim() },
+        customer: {
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+        },
         paymentMethod,
-        items,
-        total: cartTotal,
+        items: items.map((it) => ({
+          slug: it.slug,
+          name: it.name,
+          variantId: it.variantId,
+          variantLabel: it.variantLabel,
+          price: it.price,
+          qty: it.qty,
+          lineTotal: it.lineTotal,
+        })),
+        total,
         locationLink: locationLink || undefined,
         userId: user?.uid,
         userEmail: user?.email ?? undefined,
       });
       setOrderId(id);
-      clearCart();
+      if (isBuyNow) {
+        try {
+          sessionStorage.removeItem("sss-buy-now");
+        } catch {}
+      } else {
+        clearCart();
+      }
       setPlaced(true);
       showToast("ऑर्डर यशस्वीरित्या झाला");
     } catch (err) {
@@ -97,6 +204,14 @@ function CheckoutInner() {
       setSubmitting(false);
     }
   };
+
+  if (!buyChecked || buyLoading) {
+    return (
+      <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
+        <p>लोड होत आहे...</p>
+      </div>
+    );
+  }
 
   if (placed) {
     return (
@@ -125,6 +240,17 @@ function CheckoutInner() {
   }
 
   if (!hasItems) {
+    if (isBuyNow) {
+      return (
+        <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
+          <h1>उत्पादन सापडले नाही</h1>
+          <p>हे उत्पादन आता उपलब्ध नाही.</p>
+          <button className="btn btn-primary" onClick={() => router.push("/")}>
+            उत्पादने पहा
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
         <h1>कार्ट रिकामे आहे</h1>
@@ -139,6 +265,9 @@ function CheckoutInner() {
   return (
     <div className="container checkout-container">
       <h1 className="checkout-title">चेकआउट</h1>
+      {isBuyNow && (
+        <p className="checkout-buy-now-note">थेट खरेदी – फक्त हेच उत्पादन ऑर्डर होईल.</p>
+      )}
       {!user && (
         <div className="auth-notice">
           <p>ऑर्डर करण्यासाठी Google ने साइन इन करा.</p>
@@ -236,24 +365,21 @@ function CheckoutInner() {
         <aside className="checkout-summary">
           <h2>ऑर्डर सारांश</h2>
           <ul className="checkout-items">
-            {cartDetails.map(({ line, product, variant }) => (
-              <li key={line.id}>
+            {items.map((it) => (
+              <li key={it.key}>
                 <span>
-                  {product.name.mr}
-                  {product.line2 ? ` ${product.line2.mr}` : ""} –{" "}
-                  {variantText(variant)}{" "}
-                  × {line.qty}
+                  {it.name} – {it.variantLabel} × {it.qty}
                 </span>
-                <strong>₹{formatINR(variant.price * line.qty)}</strong>
+                <strong>₹{formatINR(it.lineTotal)}</strong>
               </li>
             ))}
           </ul>
           <div className="checkout-total">
             <span>एकूण</span>
-            <strong>₹{formatINR(cartTotal)}</strong>
+            <strong>₹{formatINR(total)}</strong>
           </div>
           <p className="checkout-note">
-            {cartCount} वस्तू • डिलिव्हरी शुल्क फोनवर कळवले जाईल.
+            {itemCount} वस्तू • डिलिव्हरी शुल्क फोनवर कळवले जाईल.
           </p>
         </aside>
       </div>
@@ -267,6 +393,9 @@ export default function CheckoutPage() {
       <Header />
       <CheckoutInner />
       <Footer />
+      <CartDrawer />
+      <FlyToCart />
+      <Toast />
     </StoreProvider>
   );
 }

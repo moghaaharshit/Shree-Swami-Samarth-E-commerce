@@ -6,6 +6,10 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Products from "@/components/Products";
 import SmoothScroll from "@/components/SmoothScroll";
+import CartDrawer from "@/components/CartDrawer";
+import FlyToCart from "@/components/FlyToCart";
+import FloatingWhatsApp from "@/components/FloatingWhatsApp";
+import Toast from "@/components/Toast";
 
 function SearchInner() {
   const { showAll } = useStore();
@@ -26,6 +30,10 @@ export default function SearchPage() {
       <Header />
       <SearchInner />
       <Footer />
+      <CartDrawer />
+      <FlyToCart />
+      <FloatingWhatsApp />
+      <Toast />
     </StoreProvider>
   );
 }

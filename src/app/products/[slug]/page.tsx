@@ -6,6 +6,9 @@ import Header from "@/components/Header";
 import SmoothScroll from "@/components/SmoothScroll";
 import Footer from "@/components/Footer";
 import FlyToCart from "@/components/FlyToCart";
+import CartDrawer from "@/components/CartDrawer";
+import FloatingWhatsApp from "@/components/FloatingWhatsApp";
+import Toast from "@/components/Toast";
 import { StoreProvider } from "@/components/StoreProvider";
 
 export function generateStaticParams() {
@@ -39,8 +42,11 @@ export default async function ProductPage({
       <SmoothScroll />
       <Header />
       <ProductDetail />
-      <FlyToCart />
       <Footer />
+      <CartDrawer />
+      <FlyToCart />
+      <FloatingWhatsApp />
+      <Toast />
     </StoreProvider>
   );
 }

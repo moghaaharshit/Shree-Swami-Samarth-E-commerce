@@ -7,6 +7,9 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { fetchOrdersByUser, type Order } from "@/lib/orders";
 import OrderCard from "@/components/OrderCard";
+import CartDrawer from "@/components/CartDrawer";
+import FlyToCart from "@/components/FlyToCart";
+import Toast from "@/components/Toast";
 
 function OrdersInner() {
   const router = useRouter();
@@ -98,6 +101,9 @@ export default function OrdersPage() {
       <Header />
       <OrdersInner />
       <Footer />
+      <CartDrawer />
+      <FlyToCart />
+      <Toast />
     </StoreProvider>
   );
 }

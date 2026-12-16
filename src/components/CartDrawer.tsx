@@ -171,7 +171,16 @@ export default function CartDrawer() {
               <p className="cart-note">
                 ऑर्डरची पुष्टी व डिलिव्हरीची माहिती फोनवर कळवली जाईल.
               </p>
-              <Link href="/checkout" className="btn btn-primary cart-checkout" onClick={closeCart}>
+              <Link
+                href="/checkout"
+                className="btn btn-primary cart-checkout"
+                onClick={() => {
+                  try {
+                    sessionStorage.removeItem("sss-buy-now");
+                  } catch {}
+                  closeCart();
+                }}
+              >
                 <CartIcon />
                 <span>चेकआउट करा</span>
               </Link>

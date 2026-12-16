@@ -55,8 +55,14 @@ export default function ProductDetail() {
     await addToCart(product, safeIndex, qty);
   };
 
-  const handleBuyNow = async () => {
-    await addToCart(product, safeIndex, qty);
+  const handleBuyNow = () => {
+    // Checkout only this product. Keep the cart unchanged.
+    try {
+      sessionStorage.setItem(
+        "sss-buy-now",
+        JSON.stringify({ slug: product.slug, variantIndex: safeIndex, qty }),
+      );
+    } catch {}
     router.push("/checkout");
   };
 
