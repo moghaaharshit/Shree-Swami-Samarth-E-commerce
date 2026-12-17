@@ -6,6 +6,22 @@ export type I18nMap = Partial<Record<Locale, string>>;
 const LOCALES: Locale[] = ["mr", "hi", "en"];
 const DEVANAGARI = /[\u0900-\u097F]/;
 
+/** Words that must stay the same in a language instead of the machine translation. */
+const PREFERRED_TERMS: Partial<Record<Locale, Array<[RegExp, string]>>> = {
+  mr: [[/गुरेढोऱ्या|गुरेढोरे|गुरेढोरा|गुरेढोरी/g, "मवेशी"]],
+};
+
+/** Replace machine-translated words with the preferred word for a language. */
+export function applyPreferredTerms(text: string, locale: Locale): string {
+  const rules = PREFERRED_TERMS[locale];
+  if (!rules || !text) return text;
+  let result = text;
+  for (const [pattern, replacement] of rules) {
+    result = result.replace(pattern, replacement);
+  }
+  return result;
+}
+
 /**
  * True when a saved translation is empty or still looks like the original
  * text (for example a failed translation saved as the same word).
@@ -54,7 +70,9 @@ export function localizedFromMap(text: string, i18n?: I18nMap): LocalizedText {
   const result: LocalizedText = { mr: text, hi: text, en: text };
   for (const locale of LOCALES) {
     const value = i18n?.[locale]?.trim();
-    if (value && !looksUntranslated(text, locale, value)) result[locale] = value;
+    if (value && !looksUntranslated(text, locale, value)) {
+      result[locale] = applyPreferredTerms(value, locale);
+    }
   }
   return result;
 }

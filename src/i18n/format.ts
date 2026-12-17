@@ -2,6 +2,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Product, Variant } from "@/data/site";
 import { formatINR } from "@/lib/utils";
+import { applyPreferredTerms } from "@/lib/translate";
 import type { SiteSettings } from "@/lib/settings";
 
 /** Fill {0}, {1}, ... placeholders in a template string. */
@@ -57,7 +58,10 @@ export function siteDescription(
   fallback: string,
 ): string {
   if (locale === "mr") return site.description;
-  return site.descriptionI18n?.[locale]?.trim() || fallback;
+  return applyPreferredTerms(
+    site.descriptionI18n?.[locale]?.trim() || fallback,
+    locale,
+  );
 }
 
 /** Category name from admin, in the active language. */
@@ -65,7 +69,10 @@ export function customCategoryName(
   category: { name: string; nameI18n?: Partial<Record<Locale, string>> },
   locale: Locale,
 ): string {
-  return category.nameI18n?.[locale]?.trim() || category.name;
+  return applyPreferredTerms(
+    category.nameI18n?.[locale]?.trim() || category.name,
+    locale,
+  );
 }
 
 /** Custom variant label from admin products, in the active language. */

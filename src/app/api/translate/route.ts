@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Locale } from "@/i18n/config";
+import { applyPreferredTerms } from "@/lib/translate";
 
 export const runtime = "nodejs";
 
@@ -73,7 +74,7 @@ async function translateAll(text: string): Promise<Record<Locale, string>> {
         parts.push(await translateChunk(chunk, target));
       }
       const joined = parts.join(" ").trim();
-      if (joined) result[target] = joined;
+      if (joined) result[target] = applyPreferredTerms(joined, target);
     } catch (err) {
       console.error("Translate failed", target, err);
     }
