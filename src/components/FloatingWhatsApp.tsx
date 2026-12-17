@@ -2,11 +2,12 @@
 
 import { WhatsAppIcon } from "@/components/Icons";
 import { useStore } from "@/components/StoreProvider";
+import { siteBrandName } from "@/i18n/format";
 
 export default function FloatingWhatsApp() {
-  const { site, t } = useStore();
+  const { site, lang, t } = useStore();
   const link = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
-    t.floating.whatsappMsg.replace("{0}", site.name),
+    t.floating.whatsappMsg.replace("{0}", siteBrandName(site, lang, t.brand.legal)),
   )}`;
   return (
     <a

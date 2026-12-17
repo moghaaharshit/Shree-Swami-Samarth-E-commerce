@@ -11,6 +11,7 @@ import {
 import { fetchStoredProducts, storedToProduct, uploadProductImage } from "@/lib/products";
 import { fetchHiddenDemos, hideDemo } from "@/lib/demoState";
 import { CATEGORIES, PRODUCTS } from "@/data/site";
+import { translateTexts } from "@/lib/translate";
 
 type ProductOption = { slug: string; name: string; image: string };
 
@@ -166,8 +167,11 @@ export default function AdminCategories() {
     }
     setSaving(true);
     try {
+      const cleanName = name.trim();
+      const translated = await translateTexts([cleanName]);
       const payload = {
-        name: name.trim(),
+        name: cleanName,
+        nameI18n: translated[0] ?? {},
         image: imageUrl,
         productSlugs: selectedSlugs,
       };

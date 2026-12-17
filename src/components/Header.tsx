@@ -23,6 +23,7 @@ import { useRouter, usePathname } from "next/navigation";
 import { scrollToId, scrollToTop } from "@/lib/utils";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { pick } from "@/i18n/config";
+import { siteBrandName } from "@/i18n/format";
 
 const GOMAY_LINKS = PRODUCTS.filter((p) => p.groups.includes("gomay"));
 const PUJA_LINKS = PRODUCTS.filter((p) => p.groups.includes("puja"));
@@ -65,7 +66,7 @@ export default function Header() {
   };
   const customPlace = site.addressLines.slice(1).filter(Boolean).join(", ");
   const placeText = lang === "mr" ? customPlace || t.brand.sub : t.brand.sub;
-  const brandTitle = lang === "en" ? site.nameEn || site.name : site.name;
+  const brandTitle = siteBrandName(site, lang, t.brand.legal);
 
   const router = useRouter();
   const pathname = usePathname();

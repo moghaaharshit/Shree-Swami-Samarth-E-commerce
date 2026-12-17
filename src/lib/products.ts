@@ -10,9 +10,13 @@ import {
 import { db } from "@/lib/firebase";
 import type { Product, Variant } from "@/data/site";
 import type { Locale, Localized } from "@/i18n/config";
-import { translateTexts, type LocalizedText } from "@/lib/translate";
-
-const LOCALES: Locale[] = ["mr", "hi", "en"];
+import {
+  localizedFromMap,
+  mergeI18n,
+  needsTranslation,
+  translateTexts,
+  type LocalizedText,
+} from "@/lib/translate";
 
 const PRODUCTS_COLLECTION = "products";
 
@@ -98,24 +102,11 @@ export async function deleteStoredProduct(id: string): Promise<void> {
   await deleteDoc(doc(db, PRODUCTS_COLLECTION, id));
 }
 
-/** Merge one original text with any stored translations, using the original as fallback. */
-function localizedText(
-  text: string,
-  i18n?: Partial<Record<Locale, string>>,
-): Localized {
-  return {
-    mr: i18n?.mr?.trim() ? i18n.mr : text,
-    hi: i18n?.hi?.trim() ? i18n.hi : text,
-    en: i18n?.en?.trim() ? i18n.en : text,
-  };
-}
-
-function hasMissingTranslation(
-  text: string,
-  i18n?: Partial<Record<Locale, string>>,
+function sameMap(
+  a?: Partial<Record<Locale, string>>,
+  b?: Partial<Record<Locale, string>>,
 ): boolean {
-  if (!text.trim()) return false;
-  return LOCALES.some((locale) => !i18n?.[locale]?.trim());
+  return JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
 }
 
 /**
@@ -127,12 +118,12 @@ export async function ensureStoredTranslations(
 ): Promise<StoredProduct[]> {
   const uniqueTexts = new Set<string>();
   for (const item of items) {
-    if (hasMissingTranslation(item.name, item.nameI18n)) uniqueTexts.add(item.name);
-    if (hasMissingTranslation(item.description, item.descriptionI18n)) {
+    if (needsTranslation(item.name, item.nameI18n)) uniqueTexts.add(item.name);
+    if (needsTranslation(item.description, item.descriptionI18n)) {
       uniqueTexts.add(item.description);
     }
     for (const size of item.sizes ?? []) {
-      if (hasMissingTranslation(size.label, size.labelI18n)) {
+      if (needsTranslation(size.label, size.labelI18n)) {
         uniqueTexts.add(size.label);
       }
     }
@@ -141,7 +132,7 @@ export async function ensureStoredTranslations(
 
   const sourceTexts = [...uniqueTexts];
   const translated = await translateTexts(sourceTexts);
-  const byText = new Map<string, LocalizedText>();
+  const byText = new Map<string, LocalizedText | null>();
   sourceTexts.forEach((text, index) => byText.set(text, translated[index]));
 
   const merge = (
@@ -149,23 +140,16 @@ export async function ensureStoredTranslations(
     i18n?: Partial<Record<Locale, string>>,
   ): Partial<Record<Locale, string>> => {
     if (!text.trim()) return { mr: "", hi: "", en: "" };
-    const found = byText.get(text);
-    const result: Partial<Record<Locale, string>> = { ...(i18n ?? {}) };
-    for (const locale of LOCALES) {
-      if (!result[locale]?.trim()) {
-        result[locale] = found?.[locale]?.trim() ? found[locale] : text;
-      }
-    }
-    return result;
+    return mergeI18n(text, i18n, byText.get(text) ?? null);
   };
 
   const updated: StoredProduct[] = [];
   for (const item of items) {
     const needsUpdate =
-      hasMissingTranslation(item.name, item.nameI18n) ||
-      hasMissingTranslation(item.description, item.descriptionI18n) ||
+      needsTranslation(item.name, item.nameI18n) ||
+      needsTranslation(item.description, item.descriptionI18n) ||
       (item.sizes ?? []).some((size) =>
-        hasMissingTranslation(size.label, size.labelI18n),
+        needsTranslation(size.label, size.labelI18n),
       );
     if (!needsUpdate) {
       updated.push(item);
@@ -177,14 +161,22 @@ export async function ensureStoredTranslations(
       ...size,
       labelI18n: merge(size.label, size.labelI18n),
     }));
-    const nextItem: StoredProduct = {
-      ...item,
-      nameI18n: nextNameI18n,
-      descriptionI18n: nextDescriptionI18n,
-      sizes: nextSizes,
-    };
+    const changed =
+      !sameMap(nextNameI18n, item.nameI18n) ||
+      !sameMap(nextDescriptionI18n, item.descriptionI18n) ||
+      (item.sizes ?? []).some(
+        (size, index) => !sameMap(nextSizes[index]?.labelI18n, size.labelI18n),
+      );
+    const nextItem: StoredProduct = changed
+      ? {
+          ...item,
+          nameI18n: nextNameI18n,
+          descriptionI18n: nextDescriptionI18n,
+          sizes: nextSizes,
+        }
+      : item;
     updated.push(nextItem);
-    if (item.id) {
+    if (changed && item.id) {
       try {
         await updateDoc(doc(db, PRODUCTS_COLLECTION, item.id), {
           nameI18n: nextNameI18n,
@@ -210,7 +202,9 @@ export function storedToProduct(item: StoredProduct): Product | null {
     id: `size-${index + 1}`,
     price: size.price,
     label: size.label,
-    labelI18n: size.labelI18n ? localizedText(size.label, size.labelI18n) : undefined,
+    labelI18n: size.labelI18n
+      ? localizedFromMap(size.label, size.labelI18n)
+      : undefined,
   }));
   const unitPrice = Math.min(...variants.map((v) => v.price));
   const description = item.description ?? "";
@@ -221,8 +215,8 @@ export function storedToProduct(item: StoredProduct): Product | null {
   const images = [
     ...new Set([item.image, ...extraImages].filter(Boolean)),
   ];
-  const name = localizedText(item.name, item.nameI18n);
-  const desc = localizedText(description, item.descriptionI18n);
+  const name = localizedFromMap(item.name, item.nameI18n);
+  const desc = localizedFromMap(description, item.descriptionI18n);
 
   return {
     slug: item.slug,

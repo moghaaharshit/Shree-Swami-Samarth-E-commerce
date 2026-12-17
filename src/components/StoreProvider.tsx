@@ -12,23 +12,33 @@ import {
 } from "react";
 import { PRODUCTS, type GroupKey, type Product, type Variant } from "@/data/site";
 import { scrollToId } from "@/lib/utils";
+import { usePathname } from "next/navigation";
 import {
   ensureStoredTranslations,
   fetchStoredProducts,
   storedToProduct,
 } from "@/lib/products";
-import { fetchStoredCategories, type StoredCategory } from "@/lib/categories";
-import { fetchStoredBanners, type StoredBanner } from "@/lib/banners";
+import {
+  ensureCategoryTranslations,
+  fetchStoredCategories,
+  type StoredCategory,
+} from "@/lib/categories";
+import {
+  ensureBannerTranslations,
+  fetchStoredBanners,
+  type StoredBanner,
+} from "@/lib/banners";
 import { fetchHiddenDemos } from "@/lib/demoState";
 import {
   DEFAULT_SETTINGS,
+  ensureSettingsTranslations,
   fetchSiteSettings,
   type SiteSettings,
 } from "@/lib/settings";
 import { subscribeAuth, signInWithGoogle as firebaseSignIn, signOutUser as firebaseSignOut, type AuthUser } from "@/lib/auth";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
-import { fill, productName } from "@/i18n/format";
+import { customCategoryName, fill, productName, siteBrandName } from "@/i18n/format";
 
 export type CartLine = {
   id: string;
@@ -140,6 +150,7 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   const [group, setGroup] = useState<GroupFilter>("all");
   const [view, setView] = useState<ViewMode>(initialView);
   const [wishlistOnly, setWishlistOnly] = useState(false);
+  const pathname = usePathname();
 
   // Load saved cart and wishlist from the browser.
   useEffect(() => {
@@ -212,8 +223,14 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   useEffect(() => {
     let active = true;
     fetchSiteSettings()
-      .then((settings) => {
-        if (active) setSite(settings);
+      .then(async (settings) => {
+        const localized = await ensureSettingsTranslations(settings).catch(
+          (err) => {
+            console.error(err);
+            return settings;
+          },
+        );
+        if (active) setSite(localized);
       })
       .catch((err) => console.error(err));
     return () => {
@@ -221,19 +238,16 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     };
   }, []);
 
-  // Keep the browser tab title in sync with the website name.
-  useEffect(() => {
-    if (typeof document === "undefined") return;
-    if (site.name === DEFAULT_SETTINGS.name) return;
-    document.title = document.title.replaceAll(DEFAULT_SETTINGS.name, site.name);
-  }, [site.name]);
-
   // Load categories added from the admin panel.
   useEffect(() => {
     let active = true;
     fetchStoredCategories()
-      .then((list) => {
-        if (active) setCustomCategories(list);
+      .then(async (list) => {
+        const localized = await ensureCategoryTranslations(list).catch((err) => {
+          console.error(err);
+          return list;
+        });
+        if (active) setCustomCategories(localized);
       })
       .catch((err) => console.error(err));
     return () => {
@@ -245,8 +259,12 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   useEffect(() => {
     let active = true;
     fetchStoredBanners()
-      .then((list) => {
-        if (active) setBanners(list);
+      .then(async (list) => {
+        const localized = await ensureBannerTranslations(list).catch((err) => {
+          console.error(err);
+          return list;
+        });
+        if (active) setBanners(localized);
       })
       .catch((err) => console.error(err));
     return () => {
@@ -287,6 +305,34 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     ],
     [customProducts, hiddenDemoIds],
   );
+
+  // Keep the browser tab title and description in the active language.
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const brandTitle = siteBrandName(site, lang, t.brand.legal);
+    let title = t.meta.homeTitle;
+    let description = t.meta.homeDescription;
+    const productMatch = pathname?.match(/^\/products\/([^/]+)$/);
+    if (productMatch) {
+      const slug = decodeURIComponent(productMatch[1]);
+      const product = products.find((p) => p.slug === slug);
+      if (product) {
+        title = `${productName(product, lang)} | ${brandTitle}`;
+        description =
+          product.description[lang]?.trim() || product.description.mr;
+      }
+    } else if (pathname === "/checkout") {
+      title = `${t.meta.checkoutTitle} | ${brandTitle}`;
+      description = t.meta.checkoutDescription;
+    } else if (pathname === "/orders") {
+      title = `${t.orders.title} | ${brandTitle}`;
+    } else if (pathname === "/search") {
+      title = `${t.products.allLabel} | ${brandTitle}`;
+    }
+    document.title = title;
+    const meta = document.querySelector('meta[name="description"]');
+    if (meta) meta.setAttribute("content", description);
+  }, [lang, pathname, products, site, t]);
 
   // Subscribe to Firebase auth state.
   useEffect(() => {
@@ -609,7 +655,9 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     }
     if (group.startsWith("cat:")) {
       const category = customCategories.find((c) => c.slug === group.slice(4));
-      return category?.name ?? t.products.allLabel;
+      return category
+        ? customCategoryName(category, lang)
+        : t.products.allLabel;
     }
     if (group !== "all" && isGroupKey(group)) {
       return t.products.groupLabels[group];

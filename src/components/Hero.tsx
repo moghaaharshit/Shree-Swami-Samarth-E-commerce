@@ -7,6 +7,8 @@ import { CornerOrnaments } from "@/components/Ornaments";
 import { useStore } from "@/components/StoreProvider";
 import { HERO_SLIDES } from "@/data/site";
 import { pick } from "@/i18n/config";
+import { localizedFromMap } from "@/lib/translate";
+import { fill } from "@/i18n/format";
 
 const AUTOPLAY_MS = 6500;
 
@@ -72,7 +74,12 @@ export default function Hero() {
                     className={`hero-slide${active ? " is-active" : ""}`}
                     aria-hidden={!active}
                     aria-roledescription="slide"
-                    aria-label={`स्लाइड ${i + 1} / ${count}`}
+                    aria-label={fill(
+                      t.hero.slideAria,
+                      i + 1,
+                      count,
+                      localizedFromMap(banner.text, banner.textI18n)[lang],
+                    )}
                   >
                     <div className="hero-media">
                       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -87,15 +94,28 @@ export default function Hero() {
                     <div className="hero-content">
                       {banner.badge && (
                         <p className="hero-badge">
-                          <span>{banner.badge}</span>
+                          <span>
+                            {localizedFromMap(banner.badge, banner.badgeI18n)[lang]}
+                          </span>
                         </p>
                       )}
-                      <p className="hero-banner-text">{banner.text}</p>
+                      <p className="hero-banner-text">
+                        {localizedFromMap(banner.text, banner.textI18n)[lang]}
+                      </p>
                       {banner.subtitle && (
-                        <p className="hero-subtitle">{banner.subtitle}</p>
+                        <p className="hero-subtitle">
+                          {
+                            localizedFromMap(
+                              banner.subtitle,
+                              banner.subtitleI18n,
+                            )[lang]
+                          }
+                        </p>
                       )}
                       {banner.footer && (
-                        <p className="hero-footer">{banner.footer}</p>
+                        <p className="hero-footer">
+                          {localizedFromMap(banner.footer, banner.footerI18n)[lang]}
+                        </p>
                       )}
                     </div>
                   </article>
@@ -109,7 +129,12 @@ export default function Hero() {
                     className={`hero-slide${active ? " is-active" : ""}`}
                     aria-hidden={!active}
                     aria-roledescription="slide"
-                    aria-label={`${i + 1} / ${count}: ${pick(slide.title, lang)}`}
+                    aria-label={fill(
+                      t.hero.slideAria,
+                      i + 1,
+                      count,
+                      pick(slide.title, lang),
+                    )}
                   >
                     <div className="hero-media">
                       <Image

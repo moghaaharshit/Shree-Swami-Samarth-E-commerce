@@ -12,17 +12,18 @@ import { useStore } from "@/components/StoreProvider";
 import { PRODUCTS } from "@/data/site";
 import { scrollToId, scrollToTop } from "@/lib/utils";
 import { pick } from "@/i18n/config";
+import { siteBrandName, siteDescription } from "@/i18n/format";
 
 export default function Footer() {
   const { showGroup, showAll, site, lang, t } = useStore();
   const year = new Date().getFullYear();
-  const brandTitle = lang === "en" ? site.nameEn || site.name : site.name;
-  const brandDesc = lang === "mr" ? site.description : t.brand.description;
+  const brandTitle = siteBrandName(site, lang, t.brand.legal);
+  const brandDesc = siteDescription(site, lang, t.brand.description);
   const placeText = lang === "mr"
     ? site.addressLines.slice(1).filter(Boolean).join(", ") || t.brand.sub
     : t.brand.sub;
   const whatsappLink = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
-    t.footer.whatsappMsg.replace("{0}", site.name),
+    t.footer.whatsappMsg.replace("{0}", brandTitle),
   )}`;
 
   const goTo = (id: string) => {

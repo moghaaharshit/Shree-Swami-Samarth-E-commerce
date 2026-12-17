@@ -16,7 +16,13 @@ import {
 } from "@/components/Icons";
 import { useStore } from "@/components/StoreProvider";
 import { formatINR, scrollToId } from "@/lib/utils";
-import { customVariantLabel, fill, productName, variantLabel } from "@/i18n/format";
+import {
+  customVariantLabel,
+  fill,
+  productName,
+  siteBrandName,
+  variantLabel,
+} from "@/i18n/format";
 
 export default function CartDrawer() {
   const {
@@ -41,13 +47,14 @@ export default function CartDrawer() {
   }, [cartOpen]);
 
   const hasItems = cartDetails.length > 0;
+  const brandName = siteBrandName(site, lang, t.brand.legal);
 
   const labelFor = (_product: (typeof cartDetails)[number]["product"], variant: (typeof cartDetails)[number]["variant"]) =>
     customVariantLabel(variant, lang) ?? variantLabel(variant, lang, t);
 
   const orderText = hasItems
     ? [
-        `${t.cart.waOrderIntro} ${site.name}`,
+        `${t.cart.waOrderIntro} ${brandName}`,
         "",
         ...cartDetails.map(
           ({ product, variant, line }) =>
@@ -56,7 +63,7 @@ export default function CartDrawer() {
         "",
         `${t.cart.total}: ₹${formatINR(cartTotal)}`,
       ].join("\n")
-    : t.cart.waInfoMsg.replace("{0}", site.name);
+    : t.cart.waInfoMsg.replace("{0}", brandName);
 
   const whatsappHref = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(orderText)}`;
 

@@ -15,18 +15,19 @@ import {
 import { Mandala } from "@/components/Ornaments";
 import { scrollToId } from "@/lib/utils";
 import { useStore } from "@/components/StoreProvider";
+import { siteBrandName } from "@/i18n/format";
 
 const FEATURE_ICONS = [LeafIcon, CowIcon, SparkIcon, StarIcon];
 
 export default function About() {
   const { site, t, lang } = useStore();
+  const brandName = siteBrandName(site, lang, t.brand.legal);
   const whatsappLink = `https://wa.me/${site.whatsapp}?text=${encodeURIComponent(
-    t.about.whatsappMsg.replace("{0}", site.name),
+    t.about.whatsappMsg.replace("{0}", brandName),
   )}`;
   const customPlace = site.addressLines.slice(1).filter(Boolean).join(", ");
   const placeLabel =
     lang === "mr" ? customPlace || site.name : t.brand.sub;
-  const brandName = lang === "en" ? site.nameEn || t.brand.legal : site.name;
   return (
     <section className="about-section" id="about" aria-labelledby="about-title">
       <div className="container">

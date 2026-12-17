@@ -6,7 +6,11 @@ import { formatINR } from "@/lib/utils";
 import { normalizeOrderStatus, type Order, type OrderStatus } from "@/lib/orders";
 import { useOptionalStore } from "@/components/StoreProvider";
 import { getDictionary } from "@/i18n/dictionaries";
-import { fill } from "@/i18n/format";
+import {
+  customVariantLabel,
+  productName,
+  variantLabel,
+} from "@/i18n/format";
 
 type Props = {
   order: Order;
@@ -29,6 +33,7 @@ export default function OrderCard({
 }: Props) {
   const store = useOptionalStore();
   const t = store?.t ?? getDictionary("mr");
+  const lang = store?.lang ?? "mr";
   const normalized = normalizeOrderStatus(order.status);
 
   const statusLabel: Record<OrderStatus, string> = {
@@ -100,14 +105,21 @@ export default function OrderCard({
           <h4 className="order-card-items-title">{t.orders.itemsTitle}</h4>
           <ul className="order-card-items-list">
             {order.items.map((it, i) => {
-              const product = getProduct(it.slug);
+              const product =
+                store?.products.find((p) => p.slug === it.slug) ??
+                getProduct(it.slug);
+              const variant = product?.variants.find((v) => v.id === it.variantId);
+              const itemName = product ? productName(product, lang) : it.name;
+              const itemLabel = variant
+                ? customVariantLabel(variant, lang) ?? variantLabel(variant, lang, t)
+                : it.variantLabel;
               return (
                 <li key={i} className="order-card-item">
                   <div className="order-card-item-img">
                     {product ? (
                       <Image
                         src={product.image}
-                        alt={product.imageAlt.mr}
+                        alt={product.imageAlt[lang] ?? product.imageAlt.mr}
                         fill
                         sizes="64px"
                         className="order-card-item-img-el"
@@ -117,9 +129,9 @@ export default function OrderCard({
                     )}
                   </div>
                   <div className="order-card-item-info">
-                    <p className="order-card-item-name">{it.name}</p>
+                    <p className="order-card-item-name">{itemName}</p>
                     <p className="order-card-item-meta">
-                      {it.variantLabel} × {it.qty}
+                      {itemLabel} × {it.qty}
                     </p>
                   </div>
                   <div className="order-card-item-price">

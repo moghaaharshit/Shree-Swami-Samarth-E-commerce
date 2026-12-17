@@ -1,38 +1,130 @@
 import type { Locale } from "@/i18n/config";
 
 export type LocalizedText = Record<Locale, string>;
+export type I18nMap = Partial<Record<Locale, string>>;
 
-export function sameText(text: string): LocalizedText {
-  return { mr: text, hi: text, en: text };
+const LOCALES: Locale[] = ["mr", "hi", "en"];
+const DEVANAGARI = /[\u0900-\u097F]/;
+
+/**
+ * True when a saved translation is empty or still looks like the original
+ * text (for example a failed translation saved as the same word).
+ */
+export function looksUntranslated(
+  text: string,
+  locale: Locale,
+  value?: string,
+): boolean {
+  const source = text.trim();
+  const saved = value?.trim() ?? "";
+  if (!saved) return true;
+  if (saved === source) {
+    if (locale === "en" && DEVANAGARI.test(source)) return true;
+    if (
+      (locale === "mr" || locale === "hi") &&
+      /[A-Za-z]/.test(source) &&
+      !DEVANAGARI.test(source)
+    ) {
+      return true;
+    }
+  }
+  return false;
 }
 
-/** Ask the server to translate each text to Marathi, Hindi and English. */
-export async function translateTexts(texts: string[]): Promise<LocalizedText[]> {
-  if (texts.length === 0) return [];
-  try {
-    const res = await fetch("/api/translate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ texts }),
-    });
-    if (!res.ok) throw new Error(`Translate request failed: ${res.status}`);
-    const data = (await res.json()) as {
-      translations?: Array<Partial<LocalizedText> | null>;
-    };
-    if (!Array.isArray(data.translations)) {
-      throw new Error("Invalid translate response");
-    }
-    return texts.map((text, index) => {
-      const tr = data.translations?.[index];
-      const fallback = sameText(text);
-      return {
-        mr: tr?.mr?.trim() ? tr.mr : fallback.mr,
-        hi: tr?.hi?.trim() ? tr.hi : fallback.hi,
-        en: tr?.en?.trim() ? tr.en : fallback.en,
-      };
-    });
-  } catch (err) {
-    console.error("Translation failed", err);
-    return texts.map(sameText);
+/** True when any language still needs a real translation for this text. */
+export function needsTranslation(text: string, i18n?: I18nMap): boolean {
+  if (!text.trim()) return false;
+  return LOCALES.some((locale) => looksUntranslated(text, locale, i18n?.[locale]));
+}
+
+/** Read a stored i18n map from an unknown Firestore value. */
+export function readI18nMap(value: unknown): I18nMap | undefined {
+  if (!value || typeof value !== "object") return undefined;
+  const raw = value as Record<string, unknown>;
+  const result: I18nMap = {};
+  for (const locale of LOCALES) {
+    const text = raw[locale];
+    if (typeof text === "string" && text.trim()) result[locale] = text;
   }
+  return result;
+}
+
+/** Resolve one text for every language, with the original as final fallback. */
+export function localizedFromMap(text: string, i18n?: I18nMap): LocalizedText {
+  const result: LocalizedText = { mr: text, hi: text, en: text };
+  for (const locale of LOCALES) {
+    const value = i18n?.[locale]?.trim();
+    if (value && !looksUntranslated(text, locale, value)) result[locale] = value;
+  }
+  return result;
+}
+
+/**
+ * Merge stored translations with fresh ones. A failed translation never
+ * overwrites a language with the original text, so it can be retried later.
+ */
+export function mergeI18n(
+  text: string,
+  existing: I18nMap | undefined,
+  found: LocalizedText | null,
+): I18nMap {
+  const result: I18nMap = {};
+  for (const locale of LOCALES) {
+    const current = existing?.[locale];
+    if (current?.trim() && !looksUntranslated(text, locale, current)) {
+      result[locale] = current;
+    } else if (
+      found?.[locale]?.trim() &&
+      !looksUntranslated(text, locale, found[locale])
+    ) {
+      result[locale] = found[locale];
+    } else if (current?.trim()) {
+      result[locale] = current;
+    }
+  }
+  return result;
+}
+
+async function requestTranslations(
+  texts: string[],
+): Promise<Array<Partial<LocalizedText> | null>> {
+  const res = await fetch("/api/translate", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ texts }),
+  });
+  if (!res.ok) throw new Error(`Translate request failed: ${res.status}`);
+  const data = (await res.json()) as {
+    translations?: Array<Partial<LocalizedText> | null>;
+  };
+  if (!Array.isArray(data.translations)) {
+    throw new Error("Invalid translate response");
+  }
+  return data.translations;
+}
+
+/**
+ * Ask the server to translate each text to Marathi, Hindi and English.
+ * A failed text gives null, so callers never save the original as a translation.
+ */
+export async function translateTexts(
+  texts: string[],
+): Promise<Array<LocalizedText | null>> {
+  if (texts.length === 0) return [];
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const translations = await requestTranslations(texts);
+      return texts.map((_, index) => {
+        const tr = translations[index];
+        const mr = tr?.mr?.trim();
+        const hi = tr?.hi?.trim();
+        const en = tr?.en?.trim();
+        if (!mr || !hi || !en) return null;
+        return { mr, hi, en };
+      });
+    } catch (err) {
+      if (attempt === 1) console.error("Translation failed", err);
+    }
+  }
+  return texts.map(() => null);
 }

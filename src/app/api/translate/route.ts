@@ -60,7 +60,9 @@ async function translateChunk(text: string, target: Locale): Promise<string> {
 }
 
 async function translateAll(text: string): Promise<Record<Locale, string>> {
-  const result: Record<Locale, string> = { mr: text, hi: text, en: text };
+  // Failed languages stay empty so the client retries them later instead of
+  // saving the original text as a translation.
+  const result: Record<Locale, string> = { mr: "", hi: "", en: "" };
   const trimmed = text.trim();
   if (!trimmed) return result;
   const chunks = splitChunks(trimmed);

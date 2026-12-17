@@ -6,6 +6,7 @@ import { SectionTitle } from "@/components/Ornaments";
 import { useStore } from "@/components/StoreProvider";
 import { CATEGORIES } from "@/data/site";
 import { pick } from "@/i18n/config";
+import { customCategoryName } from "@/i18n/format";
 
 export default function Categories() {
   const { showGroup, customCategories, hiddenDemoIds, lang, t } = useStore();
@@ -118,7 +119,9 @@ export default function Categories() {
             </button>
           ))}
 
-          {customCategories.map((category, i) => (
+          {customCategories.map((category, i) => {
+            const catName = customCategoryName(category, lang);
+            return (
             <button
               key={category.id ?? category.slug}
               type="button"
@@ -126,20 +129,21 @@ export default function Categories() {
               data-reveal
               style={{ "--d": `${(staticCategories.length + i) * 70}ms` } as CSSProperties}
               onClick={() => showGroup(`cat:${category.slug}`, true)}
-              aria-label={`${category.name} – ${t.categories.viewAria}`}
+              aria-label={`${catName} – ${t.categories.viewAria}`}
             >
               <span className="category-image">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={category.image}
-                  alt={category.name}
+                  alt={catName}
                   className="category-img category-custom-img"
                   draggable={false}
                 />
               </span>
-              <span className="category-name">{category.name}</span>
+              <span className="category-name">{catName}</span>
             </button>
-          ))}
+            );
+          })}
         </div>
       </div>
     </section>

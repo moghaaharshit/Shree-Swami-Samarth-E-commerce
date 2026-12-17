@@ -2,6 +2,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { Product, Variant } from "@/data/site";
 import { formatINR } from "@/lib/utils";
+import type { SiteSettings } from "@/lib/settings";
 
 /** Fill {0}, {1}, ... placeholders in a template string. */
 export function fill(
@@ -34,6 +35,37 @@ export function variantLabel(
   const pieces = variant.pieces ?? 1;
   const pack = variant.pack ?? "pack";
   return fill(t.variant[pack], pieces, price);
+}
+
+/** Website/brand name from admin settings, in the active language. */
+export function siteBrandName(
+  site: Pick<SiteSettings, "name" | "nameEn" | "nameI18n">,
+  locale: Locale,
+  fallbackLegal: string,
+): string {
+  if (locale === "mr") return site.name;
+  if (locale === "en") {
+    return site.nameI18n?.en?.trim() || site.nameEn || fallbackLegal;
+  }
+  return site.nameI18n?.hi?.trim() || fallbackLegal;
+}
+
+/** Website description from admin settings, in the active language. */
+export function siteDescription(
+  site: Pick<SiteSettings, "description" | "descriptionI18n">,
+  locale: Locale,
+  fallback: string,
+): string {
+  if (locale === "mr") return site.description;
+  return site.descriptionI18n?.[locale]?.trim() || fallback;
+}
+
+/** Category name from admin, in the active language. */
+export function customCategoryName(
+  category: { name: string; nameI18n?: Partial<Record<Locale, string>> },
+  locale: Locale,
+): string {
+  return category.nameI18n?.[locale]?.trim() || category.name;
 }
 
 /** Custom variant label from admin products, in the active language. */

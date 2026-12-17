@@ -219,13 +219,13 @@ export default function AdminProducts() {
       ];
       const translated = await translateTexts(texts);
       let textIndex = 0;
-      const nameI18n = translated[textIndex++];
+      const nameI18n = translated[textIndex++] ?? {};
       const descriptionI18n = cleanDescription
-        ? translated[textIndex++]
+        ? translated[textIndex++] ?? {}
         : { mr: "", hi: "", en: "" };
       const sizesWithI18n = cleanSizes.map((size) => ({
         ...size,
-        labelI18n: translated[textIndex++],
+        labelI18n: translated[textIndex++] ?? {},
       }));
 
       const chosenCategory = categories.find((c) => c.slug === categorySlug);

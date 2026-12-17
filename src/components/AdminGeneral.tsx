@@ -7,6 +7,7 @@ import {
   saveSiteSettings,
   type SiteSettings,
 } from "@/lib/settings";
+import { translateTexts } from "@/lib/translate";
 
 type GeneralForm = {
   name: string;
@@ -94,9 +95,19 @@ export default function AdminGeneral({
     setSaving(true);
     try {
       const next = fromForm(form);
-      await saveSiteSettings(next);
+      const texts = [
+        next.name,
+        ...(next.description ? [next.description] : []),
+      ];
+      const translated = await translateTexts(texts);
+      const payload: SiteSettings = {
+        ...next,
+        nameI18n: translated[0] ?? {},
+        descriptionI18n: next.description ? translated[1] ?? {} : {},
+      };
+      await saveSiteSettings(payload);
       setSuccess("माहिती सेव्ह झाली");
-      onSaved?.(next);
+      onSaved?.(payload);
     } catch (err) {
       console.error(err);
       setError("माहिती सेव्ह झाली नाही, पुन्हा प्रयत्न करा");

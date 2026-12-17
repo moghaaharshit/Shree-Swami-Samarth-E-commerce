@@ -10,6 +10,7 @@ import {
 } from "@/lib/banners";
 import { uploadProductImage } from "@/lib/products";
 import { HERO_SLIDES } from "@/data/site";
+import { translateTexts } from "@/lib/translate";
 
 /** Default (demo) banners shown when no custom banner is added yet. */
 const DEMO_BANNERS: StoredBanner[] = HERO_SLIDES.map((slide, i) => ({
@@ -136,12 +137,32 @@ export default function AdminBanners() {
     }
     setSaving(true);
     try {
+      const cleanText = text.trim();
+      const cleanSubtitle = subtitle.trim();
+      const cleanBadge = badge.trim();
+      const cleanFooter = footer.trim();
+      const texts = [
+        cleanText,
+        ...(cleanSubtitle ? [cleanSubtitle] : []),
+        ...(cleanBadge ? [cleanBadge] : []),
+        ...(cleanFooter ? [cleanFooter] : []),
+      ];
+      const translated = await translateTexts(texts);
+      let textIndex = 0;
+      const textI18n = translated[textIndex++] ?? {};
+      const subtitleI18n = cleanSubtitle ? translated[textIndex++] ?? {} : {};
+      const badgeI18n = cleanBadge ? translated[textIndex++] ?? {} : {};
+      const footerI18n = cleanFooter ? translated[textIndex++] ?? {} : {};
       const payload = {
         image: imageUrl,
-        text: text.trim(),
-        subtitle: subtitle.trim(),
-        badge: badge.trim(),
-        footer: footer.trim(),
+        text: cleanText,
+        subtitle: cleanSubtitle,
+        badge: cleanBadge,
+        footer: cleanFooter,
+        textI18n,
+        subtitleI18n,
+        badgeI18n,
+        footerI18n,
       };
       if (editing?.id) {
         await updateStoredBanner(editing.id, payload);
@@ -149,6 +170,7 @@ export default function AdminBanners() {
         // First edit of a demo banner: save all demo banners, with this one changed.
         for (let i = 0; i < DEMO_BANNERS.length; i++) {
           const demo = DEMO_BANNERS[i];
+          const slide = HERO_SLIDES[i];
           await addStoredBanner(
             i === demoIndex
               ? payload
@@ -158,6 +180,16 @@ export default function AdminBanners() {
                   subtitle: demo.subtitle,
                   badge: demo.badge,
                   footer: demo.footer,
+                  textI18n: slide ? { ...slide.title } : undefined,
+                  subtitleI18n: slide ? { ...slide.subtitle } : undefined,
+                  badgeI18n: slide
+                    ? {
+                        mr: slide.badge.mr.join(" "),
+                        hi: slide.badge.hi.join(" "),
+                        en: slide.badge.en.join(" "),
+                      }
+                    : undefined,
+                  footerI18n: slide ? { ...slide.footer } : undefined,
                 },
           );
         }
