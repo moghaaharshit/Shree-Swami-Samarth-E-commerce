@@ -159,6 +159,8 @@ export default function Products({
                 variantIndex >= 0 && variantIndex < product.variants.length
                   ? variantIndex
                   : 0;
+              const variant =
+                product.variants[safeIndex] ?? product.variants[0];
               const liked = wishlist.includes(product.slug);
               const name = productName(product, lang);
               return (
@@ -213,7 +215,7 @@ export default function Products({
 
                     <p className="product-price">
                       <span className="price-value">
-                        ₹{formatINR(product.unitPrice)}
+                        ₹{formatINR(variant.price)}
                       </span>{" "}
                       <span className="price-unit">{t.units[product.unitKey]}</span>
                     </p>
@@ -240,9 +242,8 @@ export default function Products({
                             const customLabel = customVariantLabel(variant, lang);
                             return (
                               <option key={variant.id} value={vIndex}>
-                                {customLabel
-                                  ? `${customLabel} (₹${formatINR(variant.price)})`
-                                  : variantLabel(variant, lang, t)}
+                                {customLabel ?? variantLabel(variant, lang, t)} (₹
+                                {formatINR(variant.price)})
                               </option>
                             );
                           })}
