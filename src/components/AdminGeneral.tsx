@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import {
   DEFAULT_SETTINGS,
   fetchSiteSettings,
@@ -8,8 +8,10 @@ import {
   type SiteSettings,
 } from "@/lib/settings";
 import { translateTexts } from "@/lib/translate";
+import { uploadProductImage } from "@/lib/products";
 
 type GeneralForm = {
+  logoUrl: string;
   name: string;
   nameEn: string;
   tagline: string;
@@ -22,6 +24,7 @@ type GeneralForm = {
 };
 
 const toForm = (s: SiteSettings): GeneralForm => ({
+  logoUrl: s.logoUrl || DEFAULT_SETTINGS.logoUrl,
   name: s.name,
   nameEn: s.nameEn,
   tagline: s.tagline,
@@ -34,6 +37,7 @@ const toForm = (s: SiteSettings): GeneralForm => ({
 });
 
 const fromForm = (f: GeneralForm): SiteSettings => ({
+  logoUrl: f.logoUrl.trim() || DEFAULT_SETTINGS.logoUrl,
   name: f.name.trim(),
   nameEn: f.nameEn.trim(),
   tagline: f.tagline.trim(),
@@ -59,6 +63,7 @@ export default function AdminGeneral({
   const [form, setForm] = useState<GeneralForm>(toForm(DEFAULT_SETTINGS));
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
 
@@ -82,6 +87,32 @@ export default function AdminGeneral({
 
   const update = (field: keyof GeneralForm, value: string) => {
     setForm((prev) => ({ ...prev, [field]: value }));
+  };
+
+  const handleLogoChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setError("कृपया इमेज फाइल निवडा");
+      return;
+    }
+    setError("");
+    setSuccess("");
+    setUploading(true);
+    try {
+      const url = await uploadProductImage(file);
+      update("logoUrl", url);
+    } catch (err) {
+      console.error(err);
+      setError(
+        err instanceof Error && err.message
+          ? `इमेज अपलोड झाली नाही: ${err.message}`
+          : "इमेज अपलोड झाली नाही",
+      );
+    } finally {
+      setUploading(false);
+    }
   };
 
   const handleSubmit = async (event: FormEvent) => {
@@ -131,6 +162,30 @@ export default function AdminGeneral({
         <p>लोड होत आहे...</p>
       ) : (
         <form className="admin-general-form" onSubmit={handleSubmit}>
+          <div className="form-field">
+            <label htmlFor="ag-logo">Website Logo</label>
+            <div className="admin-product-preview">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={form.logoUrl || DEFAULT_SETTINGS.logoUrl}
+                alt="Website logo preview"
+              />
+            </div>
+            <input
+              id="ag-logo"
+              type="file"
+              accept="image/*"
+              onChange={handleLogoChange}
+              disabled={uploading || saving}
+            />
+            <p className="admin-product-hint">
+              नवीन लोगो अपलोड करा. हा लोगो वेबसाइट हेडर, फुटर व अॅडमिन पॅनेलमध्ये दिसेल.
+            </p>
+            {uploading && (
+              <p className="admin-product-hint">इमेज अपलोड होत आहे...</p>
+            )}
+          </div>
+
           <div className="form-field">
             <label htmlFor="ag-name">Website Name</label>
             <input
@@ -229,7 +284,11 @@ export default function AdminGeneral({
           {success && <p className="admin-success">{success}</p>}
 
           <div className="admin-modal-actions">
-            <button type="submit" className="btn btn-primary" disabled={saving}>
+            <button
+              type="submit"
+              className="btn btn-primary"
+              disabled={saving || uploading}
+            >
               {saving ? "सेव्ह होत आहे..." : "Save Changes"}
             </button>
           </div>

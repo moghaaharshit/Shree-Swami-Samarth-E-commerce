@@ -14,6 +14,7 @@ import {
 export type SiteSettings = {
   name: string;
   nameEn: string;
+  logoUrl: string;
   tagline: string;
   description: string;
   phones: string[];
@@ -40,6 +41,7 @@ const DEFAULT_DESCRIPTION_I18N: I18nMap = {
 export const DEFAULT_SETTINGS: SiteSettings = {
   name: SITE.name,
   nameEn: SITE.nameEn,
+  logoUrl: "/images/logo-cow.png",
   tagline: SITE.tagline,
   description: SITE.description,
   phones: [...SITE.phones],
@@ -75,6 +77,7 @@ export async function fetchSiteSettings(): Promise<SiteSettings> {
   return {
     name,
     nameEn: cleanString(data.nameEn, DEFAULT_SETTINGS.nameEn),
+    logoUrl: cleanString(data.logoUrl, DEFAULT_SETTINGS.logoUrl),
     tagline: cleanString(data.tagline, DEFAULT_SETTINGS.tagline),
     description,
     phones: cleanList(data.phones, DEFAULT_SETTINGS.phones),

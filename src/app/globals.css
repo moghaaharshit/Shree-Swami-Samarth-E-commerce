@@ -3960,8 +3960,8 @@ ul {
 .admin-hamburger:hover { background: rgba(255,255,255,0.18); }
 .admin-sidebar-backdrop { display: none; }
 .admin-topbar-brand { display: flex; align-items: center; gap: 0.75rem; }
-.admin-topbar-logo { width: 44px; height: auto; object-fit: contain; }
-.admin-topbar-title { display: block; font-family: var(--font-display); font-size: 1.25rem; color: #f4e4c1; line-height: 1.1; }
+.admin-topbar-logo { width: 56px; height: auto; object-fit: contain; }
+.admin-topbar-title { display: block; font-family: var(--font-display); font-size: 1.35rem; color: #f4e4c1; line-height: 1.1; }
 .admin-topbar-sub { display: block; font-size: 0.78rem; color: rgba(255,255,255,0.75); }
 .admin-logout-btn { color: #fff; border-color: rgba(255,255,255,0.4); background: rgba(255,255,255,0.08); }
 .admin-logout-btn:hover { background: rgba(255,255,255,0.18); }

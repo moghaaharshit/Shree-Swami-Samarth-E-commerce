@@ -325,7 +325,7 @@ export default function Header() {
             aria-label={`${brandTitle} – ${t.common.home}`}
           >
             <Image
-              src="/images/logo-cow.png"
+              src={site.logoUrl || "/images/logo-cow.png"}
               alt={t.brand.logoAlt}
               width={112}
               height={84}

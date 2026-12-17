@@ -38,7 +38,7 @@ export default function Footer() {
         <div className="footer-brand">
           <div className="footer-logo-tile">
             <Image
-              src="/images/logo-cow.png"
+              src={site.logoUrl || "/images/logo-cow.png"}
               alt={t.footer.logoAlt}
               width={96}
               height={72}

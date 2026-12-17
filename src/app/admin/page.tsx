@@ -39,6 +39,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [siteName, setSiteName] = useState(DEFAULT_SETTINGS.name);
+  const [siteLogo, setSiteLogo] = useState(DEFAULT_SETTINGS.logoUrl);
   const [updatingId, setUpdatingId] = useState("");
   const [deletingId, setDeletingId] = useState("");
   const [orderFilter, setOrderFilter] = useState<"all" | OrderStatus>("all");
@@ -53,7 +54,10 @@ export default function AdminPage() {
     let active = true;
     fetchSiteSettings()
       .then((s) => {
-        if (active) setSiteName(s.name);
+        if (active) {
+          setSiteName(s.name);
+          setSiteLogo(s.logoUrl || DEFAULT_SETTINGS.logoUrl);
+        }
       })
       .catch((err) => console.error(err));
     return () => {
@@ -157,7 +161,7 @@ export default function AdminPage() {
         <div className="admin-login-card">
           <div className="admin-login-brand">
             <Image
-              src="/images/logo-cow.png"
+              src={siteLogo || DEFAULT_SETTINGS.logoUrl}
               alt={siteName}
               width={72}
               height={54}
@@ -214,16 +218,13 @@ export default function AdminPage() {
           </button>
           <div className="admin-topbar-brand">
             <Image
-              src="/images/logo-cow.png"
+              src={siteLogo || DEFAULT_SETTINGS.logoUrl}
               alt={siteName}
-              width={44}
-              height={33}
+              width={112}
+              height={84}
               className="admin-topbar-logo"
             />
-            <div>
-              <span className="admin-topbar-title">Admin Panel</span>
-              <span className="admin-topbar-sub">{siteName}</span>
-            </div>
+            <span className="admin-topbar-title">{siteName}</span>
           </div>
         </div>
         <button type="button" className="btn btn-outline admin-logout-btn" onClick={handleLogout}>
@@ -305,7 +306,12 @@ export default function AdminPage() {
           ) : view === "banners" ? (
             <AdminBanners />
           ) : view === "general" ? (
-            <AdminGeneral onSaved={(s) => setSiteName(s.name)} />
+            <AdminGeneral
+              onSaved={(s) => {
+                setSiteName(s.name);
+                setSiteLogo(s.logoUrl || DEFAULT_SETTINGS.logoUrl);
+              }}
+            />
           ) : (
             <>
               <div className="admin-main-head">
