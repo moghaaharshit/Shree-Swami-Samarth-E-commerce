@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import type { Locale } from "@/i18n/config";
-import { applyPreferredTerms } from "@/lib/translate";
+import { applyPreferredTerms, preserveMaveshi } from "@/lib/translate";
 
 export const runtime = "nodejs";
 
@@ -89,7 +89,13 @@ async function translateAll(text: string): Promise<Record<Locale, string>> {
         if (!detected && out.detected) detected = out.detected;
       }
       const joined = parts.join(" ").trim();
-      if (joined) result[target] = applyPreferredTerms(joined, target);
+      if (joined) {
+        result[target] = preserveMaveshi(
+          trimmed,
+          applyPreferredTerms(joined, target),
+          target,
+        );
+      }
     } catch (err) {
       console.error("Translate failed", target, err);
     }

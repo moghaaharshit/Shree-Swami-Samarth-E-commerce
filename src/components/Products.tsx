@@ -2,7 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import {
   CartIcon,
   ChevronDownIcon,
@@ -52,22 +53,64 @@ export default function Products({
   >({});
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+  const [dropdownPos, setDropdownPos] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+  } | null>(null);
+  const openTriggerRef = useRef<HTMLButtonElement | null>(null);
 
-  // Close the size dropdown on outside click or Escape.
+  // Place the floating dropdown right above or below its trigger button.
+  const placeDropdown = (button: HTMLButtonElement) => {
+    const rect = button.getBoundingClientRect();
+    const width = Math.min(Math.max(rect.width, 230), 310);
+    const left = Math.min(
+      Math.max(8, rect.left),
+      Math.max(8, window.innerWidth - width - 8),
+    );
+    const spaceBelow = window.innerHeight - rect.bottom;
+    if (spaceBelow < 280 && rect.top > spaceBelow) {
+      setDropdownPos({
+        bottom: window.innerHeight - rect.top + 6,
+        left,
+        width,
+      });
+    } else {
+      setDropdownPos({ top: rect.bottom + 6, left, width });
+    }
+  };
+
+  const closeDropdown = () => {
+    setOpenDropdown(null);
+    setDropdownPos(null);
+  };
+
+  // Close the size dropdown on outside click or Escape, and keep it attached
+  // to the trigger while the page scrolls or resizes.
   useEffect(() => {
     if (!openDropdown) return;
     const onDown = (event: MouseEvent) => {
       const target = event.target as Element | null;
-      if (!target?.closest("[data-size-dropdown]")) setOpenDropdown(null);
+      if (!target?.closest("[data-size-dropdown]")) closeDropdown();
     };
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpenDropdown(null);
+      if (event.key === "Escape") closeDropdown();
+    };
+    const onReposition = () => {
+      const button = openTriggerRef.current;
+      if (button && button.isConnected) placeDropdown(button);
+      else closeDropdown();
     };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
+    window.addEventListener("resize", onReposition);
+    window.addEventListener("scroll", onReposition, true);
     return () => {
       document.removeEventListener("mousedown", onDown);
       document.removeEventListener("keydown", onKey);
+      window.removeEventListener("resize", onReposition);
+      window.removeEventListener("scroll", onReposition, true);
     };
   }, [openDropdown]);
 
@@ -264,13 +307,20 @@ export default function Products({
                       <div className="size-dropdown-wrap" data-size-dropdown>
                         <button
                           type="button"
+                          id={`size-trigger-${product.slug}`}
                           className={`size-trigger${sizeChosen ? " is-chosen" : ""}`}
                           aria-haspopup="listbox"
                           aria-expanded={isOpen}
                           aria-label={`${name} – ${t.products.selectVariant}`}
-                          onClick={() =>
-                            setOpenDropdown(isOpen ? null : product.slug)
-                          }
+                          onClick={(event) => {
+                            if (isOpen) {
+                              closeDropdown();
+                              return;
+                            }
+                            openTriggerRef.current = event.currentTarget;
+                            placeDropdown(event.currentTarget);
+                            setOpenDropdown(product.slug);
+                          }}
                         >
                           <span className="size-trigger-text">
                             {sizeChosen
@@ -279,12 +329,22 @@ export default function Products({
                           </span>
                           <ChevronDownIcon className="select-chevron" />
                         </button>
+                      </div>
 
-                        {isOpen && (
+                      {isOpen &&
+                        dropdownPos &&
+                        createPortal(
                           <div
-                            className="size-dropdown-panel"
+                            className="size-dropdown-panel is-floating"
+                            data-size-dropdown
                             role="listbox"
                             aria-label={`${name} – ${t.products.selectVariant}`}
+                            style={{
+                              top: dropdownPos.top,
+                              bottom: dropdownPos.bottom,
+                              left: dropdownPos.left,
+                              width: dropdownPos.width,
+                            }}
                           >
                             <p className="size-dropdown-title">
                               {t.product.optionsLabel}
@@ -347,9 +407,9 @@ export default function Products({
                                 </button>
                               </div>
                             </div>
-                          </div>
+                          </div>,
+                          document.body,
                         )}
-                      </div>
 
                       <button
                         type="button"
@@ -357,10 +417,17 @@ export default function Products({
                         onClick={() => {
                           if (!sizeChosen) {
                             showToast(t.products.selectSizeFirst);
-                            setOpenDropdown(product.slug);
+                            const trigger = document.getElementById(
+                              `size-trigger-${product.slug}`,
+                            ) as HTMLButtonElement | null;
+                            if (trigger) {
+                              openTriggerRef.current = trigger;
+                              placeDropdown(trigger);
+                              setOpenDropdown(product.slug);
+                            }
                             return;
                           }
-                          setOpenDropdown(null);
+                          closeDropdown();
                           void addToCart(product, safeIndex, qty);
                         }}
                       >

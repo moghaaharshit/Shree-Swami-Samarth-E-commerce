@@ -11,6 +11,22 @@ const PREFERRED_TERMS: Partial<Record<Locale, Array<[RegExp, string]>>> = {
   mr: [[/गुरेढोऱ्या|गुरेढोरे|गुरेढोरा|गुरेढोरी/g, "मवेशी"]],
 };
 
+/** Words for cattle that must become "मवेशी" when the source text says मवेशी. */
+const CATTLE_WORD = /गुर(?!ु|ू)[\p{L}\p{M}]*|पशुधन|पशु|जनावर[\p{L}\p{M}]*/gu;
+
+/**
+ * Keep the word "मवेशी" exactly as typed by the admin. When the source text
+ * has मवेशी, Marathi and Hindi output must not replace it with another word.
+ */
+export function preserveMaveshi(
+  source: string,
+  value: string,
+  locale: Locale,
+): string {
+  if (locale === "en" || !source.includes("मवेशी")) return value;
+  return value.replace(CATTLE_WORD, "मवेशी");
+}
+
 /** Replace machine-translated words with the preferred word for a language. */
 export function applyPreferredTerms(text: string, locale: Locale): string {
   const rules = PREFERRED_TERMS[locale];
@@ -71,7 +87,11 @@ export function localizedFromMap(text: string, i18n?: I18nMap): LocalizedText {
   for (const locale of LOCALES) {
     const value = i18n?.[locale]?.trim();
     if (value && !looksUntranslated(text, locale, value)) {
-      result[locale] = applyPreferredTerms(value, locale);
+      result[locale] = preserveMaveshi(
+        text,
+        applyPreferredTerms(value, locale),
+        locale,
+      );
     }
   }
   return result;
