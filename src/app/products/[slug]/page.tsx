@@ -3,7 +3,6 @@ import { getProduct, PRODUCTS } from "@/data/site";
 import { SITE_URL } from "@/lib/constants";
 import ProductDetail from "@/components/ProductDetail";
 import Header from "@/components/Header";
-import SmoothScroll from "@/components/SmoothScroll";
 import Footer from "@/components/Footer";
 import FlyToCart from "@/components/FlyToCart";
 import CartDrawer from "@/components/CartDrawer";
@@ -39,7 +38,6 @@ export default async function ProductPage({
   // Static products and admin-added products (loaded on the client) both use this page.
   return (
     <StoreProvider initialView="all">
-      <SmoothScroll />
       <Header />
       <ProductDetail />
       <Footer />

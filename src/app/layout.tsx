@@ -16,6 +16,8 @@ import "./globals.css";
 
 import { SITE, SITE_URL } from "@/data/site";
 import ScrollToTop from "@/components/ScrollToTop";
+import SmoothScroll from "@/components/SmoothScroll";
+import GlobalLoader from "@/components/GlobalLoader";
 
 const defaultTitle =
   "श्री स्वामी समर्थ गौशाळा | शुद्ध गोमय व गौउत्पादने – लावणगेरे, सातारा";
@@ -138,6 +140,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <style>{"[data-reveal],.hero-title,.hero-subtitle,.hero-badge,.hero-footer{opacity:1 !important;transform:none !important;}"}</style>
         </noscript>
         <ScrollToTop />
+        <SmoothScroll />
+        <GlobalLoader />
         {children}
       </body>
     </html>

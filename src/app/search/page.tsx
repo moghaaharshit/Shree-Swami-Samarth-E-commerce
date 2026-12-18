@@ -5,7 +5,6 @@ import { StoreProvider, useStore } from "@/components/StoreProvider";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import Products from "@/components/Products";
-import SmoothScroll from "@/components/SmoothScroll";
 import CartDrawer from "@/components/CartDrawer";
 import FlyToCart from "@/components/FlyToCart";
 import FloatingWhatsApp from "@/components/FloatingWhatsApp";
@@ -26,7 +25,6 @@ function SearchInner() {
 export default function SearchPage() {
   return (
     <StoreProvider initialView="all">
-      <SmoothScroll />
       <Header />
       <SearchInner />
       <Footer />
