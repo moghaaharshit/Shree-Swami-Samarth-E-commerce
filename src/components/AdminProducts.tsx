@@ -16,7 +16,6 @@ import {
 } from "@/lib/categories";
 import { fetchHiddenDemos, hideDemo } from "@/lib/demoState";
 import { formatINR } from "@/lib/utils";
-import { translateTexts } from "@/lib/translate";
 import { CATEGORIES, PRODUCTS } from "@/data/site";
 
 type SizeRow = { label: string; price: string };
@@ -24,11 +23,19 @@ type SizeRow = { label: string; price: string };
 const emptySizes = (): SizeRow[] => [{ label: "", price: "" }];
 
 /** Default (demo) products shown when no custom product is added yet. */
+const demoText = (p: { name: { mr: string; hi: string; en: string }; line2?: { mr: string; hi: string; en: string } }) => ({
+  mr: `${p.name.mr}${p.line2 ? ` ${p.line2.mr}` : ""}`,
+  hi: `${p.name.hi}${p.line2 ? ` ${p.line2.hi}` : ""}`,
+  en: `${p.name.en}${p.line2 ? ` ${p.line2.en}` : ""}`,
+});
+
 const DEMO_PRODUCTS: StoredProduct[] = PRODUCTS.map((p) => ({
   id: `demo-${p.slug}`,
   slug: p.slug,
-  name: `${p.name.mr}${p.line2 ? ` ${p.line2.mr}` : ""}`,
+  name: demoText(p).mr,
+  nameI18n: demoText(p),
   description: p.description.mr,
+  descriptionI18n: { ...p.description },
   image: p.image,
   images: p.images && p.images.length > 0 ? p.images : [p.image],
   sizes: p.variants.map((v) => ({
@@ -61,8 +68,12 @@ export default function AdminProducts() {
   const [formOpen, setFormOpen] = useState(false);
   const [editing, setEditing] = useState<StoredProduct | null>(null);
   const [editingDemoId, setEditingDemoId] = useState<string | null>(null);
-  const [name, setName] = useState("");
-  const [description, setDescription] = useState("");
+  const [nameMr, setNameMr] = useState("");
+  const [nameHi, setNameHi] = useState("");
+  const [nameEn, setNameEn] = useState("");
+  const [descMr, setDescMr] = useState("");
+  const [descHi, setDescHi] = useState("");
+  const [descEn, setDescEn] = useState("");
   const [categorySlug, setCategorySlug] = useState("");
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -99,8 +110,12 @@ export default function AdminProducts() {
   }, []);
 
   const resetForm = () => {
-    setName("");
-    setDescription("");
+    setNameMr("");
+    setNameHi("");
+    setNameEn("");
+    setDescMr("");
+    setDescHi("");
+    setDescEn("");
     setCategorySlug("");
     setImages([]);
     setSizes(emptySizes());
@@ -122,8 +137,12 @@ export default function AdminProducts() {
     resetForm();
     setEditing(isDemo ? null : item);
     setEditingDemoId(isDemo ? item.id ?? null : null);
-    setName(item.name ?? "");
-    setDescription(item.description ?? "");
+    setNameMr(item.nameI18n?.mr ?? item.name ?? "");
+    setNameHi(item.nameI18n?.hi ?? "");
+    setNameEn(item.nameI18n?.en ?? "");
+    setDescMr(item.descriptionI18n?.mr ?? item.description ?? "");
+    setDescHi(item.descriptionI18n?.hi ?? "");
+    setDescEn(item.descriptionI18n?.en ?? "");
     setCategorySlug(item.categorySlug ?? "");
     setImages(
       Array.isArray(item.images) && item.images.length > 0
@@ -198,10 +217,18 @@ export default function AdminProducts() {
     event.preventDefault();
     setFormError("");
 
-    if (!name.trim()) {
-      setFormError("उत्पादनाचे नाव टाका");
+    const cleanNameMr = nameMr.trim();
+    const cleanNameHi = nameHi.trim();
+    const cleanNameEn = nameEn.trim();
+    const baseName = cleanNameMr || cleanNameHi || cleanNameEn;
+    if (!baseName) {
+      setFormError("उत्पादनाचे नाव टाका (मराठी, हिंदी किंवा इंग्रजी)");
       return;
     }
+    const cleanDescMr = descMr.trim();
+    const cleanDescHi = descHi.trim();
+    const cleanDescEn = descEn.trim();
+    const baseDescription = cleanDescMr || cleanDescHi || cleanDescEn;
     if (images.length === 0) {
       setFormError("उत्पादनाची कमीत कमी एक इमेज अपलोड करा");
       return;
@@ -216,24 +243,19 @@ export default function AdminProducts() {
 
     setSaving(true);
     try {
-      const cleanName = name.trim();
-      const cleanDescription = description.trim();
-      // Translate the product text to Marathi, Hindi and English before saving.
-      const texts = [
-        cleanName,
-        ...(cleanDescription ? [cleanDescription] : []),
-        ...cleanSizes.map((size) => size.label),
-      ];
-      const translated = await translateTexts(texts);
-      let textIndex = 0;
-      const nameI18n = translated[textIndex++] ?? {};
-      const descriptionI18n = cleanDescription
-        ? translated[textIndex++] ?? {}
+      // Show the exact text entered for each language. No auto translation.
+      const nameI18n = {
+        mr: cleanNameMr || baseName,
+        hi: cleanNameHi || baseName,
+        en: cleanNameEn || baseName,
+      };
+      const descriptionI18n = baseDescription
+        ? {
+            mr: cleanDescMr || baseDescription,
+            hi: cleanDescHi || baseDescription,
+            en: cleanDescEn || baseDescription,
+          }
         : { mr: "", hi: "", en: "" };
-      const sizesWithI18n = cleanSizes.map((size) => ({
-        ...size,
-        labelI18n: translated[textIndex++] ?? {},
-      }));
 
       const parsedPiecePrice = Number(piecePrice);
       const cleanPiecePrice =
@@ -245,13 +267,13 @@ export default function AdminProducts() {
 
       const chosenCategory = categories.find((c) => c.slug === categorySlug);
       const payload = {
-        name: cleanName,
-        description: cleanDescription,
+        name: baseName,
+        description: baseDescription,
         nameI18n,
         descriptionI18n,
         image: images[0],
         images,
-        sizes: sizesWithI18n,
+        sizes: cleanSizes,
         piecePrice: cleanPiecePrice,
         categorySlug: chosenCategory?.slug,
         categoryName: chosenCategory?.name,
@@ -416,27 +438,71 @@ export default function AdminProducts() {
             </div>
 
             <div className="form-field">
-              <label htmlFor="ap-name">Product Name</label>
+              <label htmlFor="ap-name-mr">Product Name (Marathi)</label>
               <input
-                id="ap-name"
+                id="ap-name-mr"
                 type="text"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
+                value={nameMr}
+                onChange={(e) => setNameMr(e.target.value)}
                 placeholder="उदा. शुद्ध देशी तूप"
               />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ap-name-hi">Product Name (Hindi)</label>
+              <input
+                id="ap-name-hi"
+                type="text"
+                value={nameHi}
+                onChange={(e) => setNameHi(e.target.value)}
+                placeholder="उदा. शुद्ध देशी घी"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ap-name-en">Product Name (English)</label>
+              <input
+                id="ap-name-en"
+                type="text"
+                value={nameEn}
+                onChange={(e) => setNameEn(e.target.value)}
+                placeholder="e.g. Pure Desi Ghee"
+              />
               <p className="admin-product-hint">
-                नाव, माहिती आणि साइज मराठी, हिंदी व इंग्रजीत आपोआप भाषांतरित होतात.
+                साइटवर भाषा बदलल्यावर त्याच भाषेतील मजकूर दिसेल. जो मजकूर इथे लिहाल तोच दिसेल.
               </p>
             </div>
 
             <div className="form-field">
-              <label htmlFor="ap-desc">Description</label>
+              <label htmlFor="ap-desc-mr">Description (Marathi)</label>
               <textarea
-                id="ap-desc"
+                id="ap-desc-mr"
                 rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="उत्पादनाची माहिती लिहा"
+                value={descMr}
+                onChange={(e) => setDescMr(e.target.value)}
+                placeholder="उत्पादनाची माहिती मराठीत लिहा"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ap-desc-hi">Description (Hindi)</label>
+              <textarea
+                id="ap-desc-hi"
+                rows={3}
+                value={descHi}
+                onChange={(e) => setDescHi(e.target.value)}
+                placeholder="उत्पादन की जानकारी हिंदी में लिखें"
+              />
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ap-desc-en">Description (English)</label>
+              <textarea
+                id="ap-desc-en"
+                rows={3}
+                value={descEn}
+                onChange={(e) => setDescEn(e.target.value)}
+                placeholder="Write product details in English"
               />
             </div>
 

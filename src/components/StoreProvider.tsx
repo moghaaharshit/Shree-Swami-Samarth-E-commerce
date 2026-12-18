@@ -14,7 +14,6 @@ import { PRODUCTS, type GroupKey, type Product, type Variant } from "@/data/site
 import { scrollToId } from "@/lib/utils";
 import { usePathname } from "next/navigation";
 import {
-  ensureStoredTranslations,
   fetchStoredProducts,
   storedToProduct,
 } from "@/lib/products";
@@ -279,12 +278,7 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       .then(async ([list, hidden]) => {
         if (!active) return;
         setHiddenDemoIds(hidden);
-        const localized = await ensureStoredTranslations(list).catch((err) => {
-          console.error(err);
-          return list;
-        });
-        if (!active) return;
-        const mapped = localized
+        const mapped = list
           .map(storedToProduct)
           .filter((p): p is Product => p !== null);
         setCustomProducts(mapped);
