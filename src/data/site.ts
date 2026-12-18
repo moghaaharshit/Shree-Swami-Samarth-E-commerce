@@ -34,6 +34,8 @@ export type Product = {
   imageAlt: Localized;
   /** Price for one unit (one piece, one kg, one packet or one pair). */
   unitPrice: number;
+  /** Admin-entered price for one piece, shown on the card by default. */
+  piecePrice?: number;
   unitKey: UnitKey;
   groups: GroupKey[];
   featured: boolean;

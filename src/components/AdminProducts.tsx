@@ -67,6 +67,7 @@ export default function AdminProducts() {
   const [images, setImages] = useState<string[]>([]);
   const [uploading, setUploading] = useState(false);
   const [sizes, setSizes] = useState<SizeRow[]>(emptySizes());
+  const [piecePrice, setPiecePrice] = useState("");
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
@@ -103,6 +104,7 @@ export default function AdminProducts() {
     setCategorySlug("");
     setImages([]);
     setSizes(emptySizes());
+    setPiecePrice("");
     setFormError("");
     setUploading(false);
     setSaving(false);
@@ -134,6 +136,11 @@ export default function AdminProducts() {
       item.sizes && item.sizes.length > 0
         ? item.sizes.map((s) => ({ label: s.label, price: String(s.price) }))
         : emptySizes(),
+    );
+    setPiecePrice(
+      typeof item.piecePrice === "number" && item.piecePrice > 0
+        ? String(item.piecePrice)
+        : "",
     );
     setFormOpen(true);
   };
@@ -228,6 +235,14 @@ export default function AdminProducts() {
         labelI18n: translated[textIndex++] ?? {},
       }));
 
+      const parsedPiecePrice = Number(piecePrice);
+      const cleanPiecePrice =
+        piecePrice.trim() !== "" &&
+        Number.isFinite(parsedPiecePrice) &&
+        parsedPiecePrice > 0
+          ? parsedPiecePrice
+          : 0;
+
       const chosenCategory = categories.find((c) => c.slug === categorySlug);
       const payload = {
         name: cleanName,
@@ -237,6 +252,7 @@ export default function AdminProducts() {
         image: images[0],
         images,
         sizes: sizesWithI18n,
+        piecePrice: cleanPiecePrice,
         categorySlug: chosenCategory?.slug,
         categoryName: chosenCategory?.name,
       };
@@ -343,6 +359,11 @@ export default function AdminProducts() {
               {item.images && item.images.length > 1 && (
                 <p className="admin-product-hint">
                   {item.images.length} इमेज
+                </p>
+              )}
+              {typeof item.piecePrice === "number" && item.piecePrice > 0 && (
+                <p className="admin-product-hint">
+                  प्रति नग किंमत: ₹{formatINR(item.piecePrice)}
                 </p>
               )}
               <div className="admin-product-sizes">
@@ -476,6 +497,22 @@ export default function AdminProducts() {
                   ))}
                 </div>
               )}
+            </div>
+
+            <div className="form-field">
+              <label htmlFor="ap-piece-price">Per Piece Price (प्रति नग किंमत)</label>
+              <input
+                id="ap-piece-price"
+                type="number"
+                min="0"
+                step="any"
+                value={piecePrice}
+                onChange={(e) => setPiecePrice(e.target.value)}
+                placeholder="₹ १ पीस किंमत"
+              />
+              <p className="admin-product-hint">
+                ही मुख्य प्रति नग किंमत प्रोडक्ट कार्डवर दिसेल. वेगवेगळ्या साइझच्या किंमती खाली टाका; साइझ निवडल्यावर ती किंमत दिसेल.
+              </p>
             </div>
 
             <div className="form-field">

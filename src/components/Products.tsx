@@ -161,6 +161,13 @@ export default function Products({
                   : 0;
               const variant =
                 product.variants[safeIndex] ?? product.variants[0];
+              const sizeChosen = selectedVariant[product.slug] !== undefined;
+              const cardPrice =
+                !sizeChosen &&
+                typeof product.piecePrice === "number" &&
+                product.piecePrice > 0
+                  ? product.piecePrice
+                  : variant.price;
               const liked = wishlist.includes(product.slug);
               const name = productName(product, lang);
               return (
@@ -215,7 +222,7 @@ export default function Products({
 
                     <p className="product-price">
                       <span className="price-value">
-                        ₹{formatINR(variant.price)}
+                        ₹{formatINR(cardPrice)}
                       </span>{" "}
                       <span className="price-unit">{t.units[product.unitKey]}</span>
                     </p>

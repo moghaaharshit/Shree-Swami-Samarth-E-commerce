@@ -41,6 +41,8 @@ export type StoredProduct = {
   image: string;
   images?: string[];
   sizes: StoredSize[];
+  /** Main price for one piece, entered by the admin. */
+  piecePrice?: number;
   categorySlug?: string;
   categoryName?: string;
   createdAtMs?: number;
@@ -206,7 +208,11 @@ export function storedToProduct(item: StoredProduct): Product | null {
       ? localizedFromMap(size.label, size.labelI18n)
       : undefined,
   }));
-  const unitPrice = Math.min(...variants.map((v) => v.price));
+  const piecePrice =
+    typeof item.piecePrice === "number" && item.piecePrice > 0
+      ? item.piecePrice
+      : undefined;
+  const unitPrice = piecePrice ?? Math.min(...variants.map((v) => v.price));
   const description = item.description ?? "";
 
   const extraImages = Array.isArray(item.images)
@@ -225,6 +231,7 @@ export function storedToProduct(item: StoredProduct): Product | null {
     images,
     imageAlt: name,
     unitPrice,
+    piecePrice,
     unitKey: "piece",
     groups: [],
     featured: true,
