@@ -53,6 +53,9 @@ export type Order = {
   locationLink?: string;
   userId?: string;
   userEmail?: string;
+  paymentId?: string;
+  razorpayOrderId?: string;
+  paymentStatus?: "paid" | "pending" | "cod";
 };
 
 const ORDERS_COLLECTION = "orders";

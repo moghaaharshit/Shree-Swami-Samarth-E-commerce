@@ -1905,6 +1905,125 @@ ul {
   color: #7a3a1c;
 }
 
+.size-dropdown-wrap {
+  position: relative;
+}
+
+.size-trigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 34px 0 13px;
+  border-radius: 9px;
+  border: 1.5px solid #d9bf94;
+  background: #fffaf1;
+  color: #4a2a18;
+  font-size: 0.87rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.size-trigger:hover {
+  border-color: #b98a3f;
+}
+
+.size-trigger:focus-visible {
+  border-color: #8a1d18;
+  box-shadow: 0 0 0 3px rgba(212, 154, 42, 0.3);
+}
+
+.size-trigger.is-chosen {
+  border-color: #8f1e1c;
+  background: #fff5e2;
+  color: #5a1a10;
+}
+
+.size-trigger-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.size-dropdown-panel {
+  margin-top: 6px;
+  padding: 8px;
+  border-radius: 10px;
+  border: 1.5px solid #d9bf94;
+  background: #fffdf7;
+  box-shadow: 0 10px 20px -12px rgba(90, 40, 10, 0.35);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.size-dropdown-title {
+  margin: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #7b5843;
+}
+
+.size-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 156px;
+  overflow-y: auto;
+}
+
+.size-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: #fffaf1;
+  color: #4a2a18;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.size-option:hover {
+  border-color: #d9bf94;
+  background: #fdf2dc;
+}
+
+.size-option.is-active {
+  border-color: #8f1e1c;
+  background: #fbe9cf;
+  color: #6b1010;
+}
+
+.size-option strong {
+  color: #7c1414;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.size-qty-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px dashed #e4d3b3;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #5e3522;
+}
+
 .add-btn {
   position: relative;
   display: flex;

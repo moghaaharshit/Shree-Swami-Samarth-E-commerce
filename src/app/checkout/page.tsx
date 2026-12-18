@@ -10,10 +10,60 @@ import FlyToCart from "@/components/FlyToCart";
 import Toast from "@/components/Toast";
 import { placeOrder } from "@/lib/orders";
 import { formatINR } from "@/lib/utils";
-import { customVariantLabel, fill, productName, variantLabel } from "@/i18n/format";
+import {
+  customVariantLabel,
+  fill,
+  productName,
+  siteBrandName,
+  variantLabel,
+} from "@/i18n/format";
 import { CartIcon, PhoneIcon, MapPinIcon } from "@/components/Icons";
 
 type BuyNow = { slug: string; variantIndex: number; qty: number };
+
+type RazorpaySuccess = {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+};
+
+type RazorpayInstance = {
+  open: () => void;
+  on: (event: string, callback: () => void) => void;
+};
+
+declare global {
+  interface Window {
+    Razorpay?: new (options: Record<string, unknown>) => RazorpayInstance;
+  }
+}
+
+type PaymentOutcome =
+  | { status: "success"; payment: RazorpaySuccess }
+  | { status: "cancelled" }
+  | { status: "failed" };
+
+function loadRazorpayScript(): Promise<boolean> {
+  if (typeof window === "undefined") return Promise.resolve(false);
+  if (window.Razorpay) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const src = "https://checkout.razorpay.com/v1/checkout.js";
+    const existing = document.querySelector<HTMLScriptElement>(
+      `script[src="${src}"]`,
+    );
+    if (existing) {
+      existing.addEventListener("load", () => resolve(Boolean(window.Razorpay)));
+      existing.addEventListener("error", () => resolve(false));
+      return;
+    }
+    const script = document.createElement("script");
+    script.src = src;
+    script.async = true;
+    script.onload = () => resolve(Boolean(window.Razorpay));
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
 
 type CheckoutItem = {
   key: string;
@@ -38,6 +88,7 @@ function CheckoutInner() {
     signInWithGoogle,
     products,
     catalogReady,
+    site,
     lang,
     t,
   } = useStore();
@@ -155,6 +206,62 @@ function CheckoutInner() {
     );
   };
 
+  const payWithRazorpay = async (): Promise<PaymentOutcome> => {
+    const loaded = await loadRazorpayScript();
+    if (!loaded || !window.Razorpay) throw new Error("Razorpay checkout did not load");
+    const orderRes = await fetch("/api/razorpay/order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        amount: total,
+        receipt: `sss-${Date.now()}`,
+        notes: { name: fullName.trim(), phone: phone.trim() },
+      }),
+    });
+    const orderData = (await orderRes.json()) as {
+      keyId?: string;
+      orderId?: string;
+      error?: string;
+    };
+    if (!orderRes.ok || !orderData.keyId || !orderData.orderId) {
+      throw new Error(orderData.error || "Could not start Razorpay payment");
+    }
+    const orderId = orderData.orderId;
+    const outcome = await new Promise<PaymentOutcome>((resolve) => {
+      const rzp = new window.Razorpay!({ 
+        key: orderData.keyId,
+        amount: Math.round(total * 100),
+        currency: "INR",
+        name: siteBrandName(site, lang, t.brand.legal),
+        description: t.checkout.onlineText,
+        order_id: orderId,
+        prefill: {
+          name: fullName.trim(),
+          contact: phone.trim(),
+          email: user?.email ?? "",
+        },
+        notes: { address: address.trim() },
+        theme: { color: "#6b1010" },
+        handler: (payment: RazorpaySuccess) =>
+          resolve({ status: "success", payment }),
+        modal: { ondismiss: () => resolve({ status: "cancelled" }) },
+      });
+      rzp.on("payment.failed", () => resolve({ status: "failed" }));
+      rzp.open();
+    });
+    if (outcome.status !== "success") return outcome;
+    const verifyRes = await fetch("/api/razorpay/verify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(outcome.payment),
+    });
+    const verifyData = (await verifyRes.json()) as { verified?: boolean };
+    if (!verifyRes.ok || !verifyData.verified) {
+      throw new Error("Razorpay payment verification failed");
+    }
+    return outcome;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -183,6 +290,28 @@ function CheckoutInner() {
     }
     setSubmitting(true);
     try {
+      let paymentId: string | undefined;
+      let razorpayOrderId: string | undefined;
+      if (paymentMethod === "online") {
+        let outcome: PaymentOutcome;
+        try {
+          outcome = await payWithRazorpay();
+        } catch (err) {
+          console.error(err);
+          showToast(t.checkout.paymentFailed);
+          return;
+        }
+        if (outcome.status === "cancelled") {
+          showToast(t.checkout.paymentCancelled);
+          return;
+        }
+        if (outcome.status !== "success") {
+          showToast(t.checkout.paymentFailed);
+          return;
+        }
+        paymentId = outcome.payment.razorpay_payment_id;
+        razorpayOrderId = outcome.payment.razorpay_order_id;
+      }
       const id = await placeOrder({
         customer: {
           fullName: fullName.trim(),
@@ -190,6 +319,9 @@ function CheckoutInner() {
           address: address.trim(),
         },
         paymentMethod,
+        paymentId,
+        razorpayOrderId,
+        paymentStatus: paymentMethod === "online" ? "paid" : "cod",
         items: items.map((it) => ({
           slug: it.slug,
           name: it.name,
@@ -370,12 +502,19 @@ function CheckoutInner() {
               </label>
             </div>
           </div>
+          {paymentMethod === "online" && (
+            <p className="checkout-note">{t.checkout.onlineNote}</p>
+          )}
           <button
             type="submit"
             className="btn btn-primary btn-block"
             disabled={submitting}
           >
-            {submitting ? t.checkout.placing : t.checkout.placeOrder}
+            {submitting
+              ? paymentMethod === "online"
+                ? t.checkout.paying
+                : t.checkout.placing
+              : t.checkout.placeOrder}
           </button>
         </form>
 

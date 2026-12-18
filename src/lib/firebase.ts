@@ -2,12 +2,12 @@ import { initializeApp, getApps, getApp, type FirebaseApp } from "firebase/app";
 import { getFirestore, type Firestore } from "firebase/firestore";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyD2SrARjZ1WH0IIqh3QDoFA6dohrmVAdF0",
-  authDomain: "shree-swami-samarth-e-commerce.firebaseapp.com",
-  projectId: "shree-swami-samarth-e-commerce",
-  storageBucket: "shree-swami-samarth-e-commerce.firebasestorage.app",
-  messagingSenderId: "396754279830",
-  appId: "1:396754279830:web:260a7add84f55adcd691b7",
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "",
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? "",
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? "",
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? "",
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? "",
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? "",
 };
 
 let app: FirebaseApp;

@@ -26,6 +26,7 @@ export default function ProductDetail() {
     addToCart,
     toggleWishlist,
     wishlist,
+    showToast,
     lang,
     t,
   } = useStore();
@@ -35,12 +36,14 @@ export default function ProductDetail() {
     ? products.find((p) => p.slug === slug) ??
       (staticHidden ? undefined : staticProduct)
     : undefined;
-  const [variantIndex, setVariantIndex] = useState(0);
+  const [variantIndex, setVariantIndex] = useState(-1);
   const [qty, setQty] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
 
   useEffect(() => {
     setActiveImage(0);
+    setVariantIndex(-1);
+    setQty(1);
   }, [slug]);
 
   if (!product && !catalogReady) {
@@ -84,10 +87,18 @@ export default function ProductDetail() {
     customVariantLabel(v, lang) ?? variantLabel(v, lang, t);
 
   const handleAdd = async () => {
+    if (variantIndex < 0) {
+      showToast(t.products.selectSizeFirst);
+      return;
+    }
     await addToCart(product, safeIndex, qty);
   };
 
   const handleBuyNow = () => {
+    if (variantIndex < 0) {
+      showToast(t.products.selectSizeFirst);
+      return;
+    }
     // Checkout only this product. Keep the cart unchanged.
     try {
       sessionStorage.setItem(
@@ -154,8 +165,22 @@ export default function ProductDetail() {
             </p>
 
             <p className="product-detail-price">
-              <span className="price-value">₹{formatINR(variant.price)}</span>
-              <span className="price-unit"> ({labelForVariant(variant)})</span>
+              <span className="price-value">
+                ₹
+                {formatINR(
+                  variantIndex >= 0
+                    ? variant.price
+                    : product.piecePrice ?? product.variants[0]?.price ?? 0,
+                )}
+              </span>
+              <span className="price-unit">
+                {" "}
+                (
+                {variantIndex >= 0
+                  ? labelForVariant(variant)
+                  : t.products.selectVariant}
+                )
+              </span>
             </p>
 
             <div className="product-detail-controls">
@@ -163,9 +188,14 @@ export default function ProductDetail() {
               <div className="select-wrap">
                 <select
                   id="pd-variant"
-                  value={safeIndex}
-                  onChange={(e) => setVariantIndex(Number(e.target.value))}
+                  value={variantIndex < 0 ? "" : String(safeIndex)}
+                  onChange={(e) =>
+                    setVariantIndex(
+                      e.target.value === "" ? -1 : Number(e.target.value),
+                    )
+                  }
                 >
+                  <option value="">— {t.products.selectVariant} —</option>
                   {product.variants.map((v, i) => (
                     <option key={v.id} value={i}>
                       {labelForVariant(v)} (₹{formatINR(v.price)})

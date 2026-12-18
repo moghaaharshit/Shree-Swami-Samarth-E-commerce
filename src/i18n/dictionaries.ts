@@ -100,6 +100,7 @@ export type Dictionary = {
     buyNow: string;
     viewDetails: string;
     selectVariant: string;
+    selectSizeFirst: string;
     wishlistAdd: string;
     wishlistRemove: string;
     addedToast: string;
@@ -241,6 +242,9 @@ export type Dictionary = {
     total: string;
     placeOrder: string;
     placing: string;
+    paying: string;
+    paymentFailed: string;
+    paymentCancelled: string;
     secureNote: string;
     errName: string;
     errPhone: string;
@@ -467,6 +471,7 @@ const mr: Dictionary = {
     buyNow: "आता खरेदी करा",
     viewDetails: "उत्पादन पहा",
     selectVariant: "पॅक / आकार निवडा",
+    selectSizeFirst: "कृपया आधी साइज निवडा",
     wishlistAdd: "आवडत्यांमध्ये जोडा",
     wishlistRemove: "आवडत्यांमधून काढा",
     addedToast: "{0} कार्टमध्ये जोडले",
@@ -652,10 +657,10 @@ const mr: Dictionary = {
     paymentTitle: "पेमेंट पद्धत निवडा",
     codTitle: "Cash on Delivery (COD)",
     codText: "वस्तू मिळाल्यावर रोख रक्कम द्या.",
-    onlineTitle: "Online Payment (UPI)",
-    onlineText: "UPI ने ऑनलाइन पेमेंट करा.",
+    onlineTitle: "Online Payment (Razorpay)",
+    onlineText: "Razorpay द्वारे UPI, कार्ड किंवा नेटबँकिंगने सुरक्षित ऑनलाइन पेमेंट करा.",
     onlineNote:
-      "ऑनलाइन पेमेंट निवडल्यास ऑर्डरनंतर UPI पेमेंटची लिंक किंवा WhatsApp वर पेमेंटची सूचना दिसेल.",
+      "ऑर्डर प्लेस केल्यावर Razorpay चे सुरक्षित पेमेंट पेज उघडेल. पेमेंट यशस्वी झाल्यावरच ऑर्डर नोंदवली जाईल.",
     summaryTitle: "ऑर्डर सारांश",
     itemsCount: "एकूण {0} वस्तू",
     subtotal: "उत्पादनांची रक्कम",
@@ -663,6 +668,9 @@ const mr: Dictionary = {
     total: "एकूण रक्कम",
     placeOrder: "ऑर्डर प्लेस करा",
     placing: "ऑर्डर नोंदवत आहे...",
+    paying: "पेमेंट पूर्ण होत आहे...",
+    paymentFailed: "पेमेंट पूर्ण झाले नाही. कृपया पुन्हा प्रयत्न करा.",
+    paymentCancelled: "तुम्ही पेमेंट रद्द केले.",
     secureNote:
       "तुमची माहिती सुरक्षित आहे. ऑर्डरची पुष्टी फोन किंवा WhatsApp वर केली जाईल.",
     errName: "कृपया तुमचे पूर्ण नाव लिहा.",
@@ -885,6 +893,7 @@ const hi: Dictionary = {
     buyNow: "अभी खरीदें",
     viewDetails: "उत्पाद देखें",
     selectVariant: "पैक / आकार चुनें",
+    selectSizeFirst: "कृपया पहले साइज चुनें",
     wishlistAdd: "पसंदीदा में जोड़ें",
     wishlistRemove: "पसंदीदा से हटाएँ",
     addedToast: "{0} कार्ट में जोड़ा गया",
@@ -1069,10 +1078,10 @@ const hi: Dictionary = {
     paymentTitle: "पेमेंट का तरीका चुनें",
     codTitle: "Cash on Delivery (COD)",
     codText: "सामान मिलने पर नकद भुगतान करें।",
-    onlineTitle: "Online Payment (UPI)",
-    onlineText: "UPI से ऑनलाइन भुगतान करें।",
+    onlineTitle: "Online Payment (Razorpay)",
+    onlineText: "Razorpay से UPI, कार्ड या नेटबैंकिंग द्वारा सुरक्षित ऑनलाइन भुगतान करें।",
     onlineNote:
-      "ऑनलाइन पेमेंट चुनने पर ऑर्डर के बाद UPI पेमेंट लिंक या WhatsApp पर भुगतान की जानकारी दिखेगी।",
+      "ऑर्डर प्लेस करने पर Razorpay का सुरक्षित पेमेंट पेज खुलेगा। भुगतान सफल होने पर ही ऑर्डर दर्ज होगा।",
     summaryTitle: "ऑर्डर सारांश",
     itemsCount: "कुल {0} वस्तुएँ",
     subtotal: "उत्पादों की राशि",
@@ -1080,6 +1089,9 @@ const hi: Dictionary = {
     total: "कुल राशि",
     placeOrder: "ऑर्डर प्लेस करें",
     placing: "ऑर्डर दर्ज हो रहा है...",
+    paying: "भुगतान हो रहा है...",
+    paymentFailed: "भुगतान पूरा नहीं हुआ। कृपया फिर कोशिश करें।",
+    paymentCancelled: "आपने भुगतान रद्द कर दिया।",
     secureNote:
       "आपकी जानकारी सुरक्षित है। ऑर्डर की पुष्टि फोन या WhatsApp पर की जाएगी।",
     errName: "कृपया अपना पूरा नाम लिखें।",
@@ -1304,6 +1316,7 @@ const en: Dictionary = {
     buyNow: "Buy Now",
     viewDetails: "View product",
     selectVariant: "Choose pack / size",
+    selectSizeFirst: "Please select a size first",
     wishlistAdd: "Add to wishlist",
     wishlistRemove: "Remove from wishlist",
     addedToast: "{0} added to cart",
@@ -1488,10 +1501,10 @@ const en: Dictionary = {
     paymentTitle: "Choose payment method",
     codTitle: "Cash on Delivery (COD)",
     codText: "Pay cash when the order is delivered.",
-    onlineTitle: "Online Payment (UPI)",
-    onlineText: "Pay online using UPI.",
+    onlineTitle: "Online Payment (Razorpay)",
+    onlineText: "Pay securely by UPI, card or netbanking through Razorpay.",
     onlineNote:
-      "If you choose online payment, a UPI payment link or WhatsApp payment instructions will appear after you place the order.",
+      "After you place the order, a secure Razorpay payment page will open. The order is saved only after the payment succeeds.",
     summaryTitle: "Order Summary",
     itemsCount: "{0} items",
     subtotal: "Items total",
@@ -1499,6 +1512,9 @@ const en: Dictionary = {
     total: "Total",
     placeOrder: "Place Order",
     placing: "Placing order...",
+    paying: "Completing payment...",
+    paymentFailed: "Payment was not completed. Please try again.",
+    paymentCancelled: "You cancelled the payment.",
     secureNote:
       "Your details are safe. We will confirm the order by phone or WhatsApp.",
     errName: "Please enter your full name.",

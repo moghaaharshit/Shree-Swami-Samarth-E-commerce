@@ -7,7 +7,11 @@ export const runtime = "nodejs";
 const TARGETS: Locale[] = ["mr", "hi", "en"];
 const GOOGLE_URL = "https://translate.googleapis.com/translate_a/single";
 const MAX_CHUNK = 1500;
-const cache = new Map<string, string>();
+const cache = new Map<string, { text: string; detected?: Locale }>();
+
+function isLocale(value: unknown): value is Locale {
+  return value === "mr" || value === "hi" || value === "en";
+}
 
 /** Split long text into sentence-sized chunks that fit in one request URL. */
 function splitChunks(text: string): string[] {
@@ -37,7 +41,10 @@ function splitChunks(text: string): string[] {
   return chunks.filter((chunk) => chunk.trim().length > 0);
 }
 
-async function translateChunk(text: string, target: Locale): Promise<string> {
+async function translateChunk(
+  text: string,
+  target: Locale,
+): Promise<{ text: string; detected?: Locale }> {
   const key = `${target}:${text}`;
   const cached = cache.get(key);
   if (cached !== undefined) return cached;
@@ -55,7 +62,12 @@ async function translateChunk(text: string, target: Locale): Promise<string> {
       Array.isArray(segment) && typeof segment[0] === "string" ? segment[0] : "",
     )
     .join("");
-  const result = translated.trim() ? translated : text;
+  const detectedRaw =
+    Array.isArray(data) && typeof data[2] === "string"
+      ? data[2].split("-")[0].toLowerCase()
+      : "";
+  const detected = isLocale(detectedRaw) ? detectedRaw : undefined;
+  const result = { text: translated.trim() ? translated : text, detected };
   cache.set(key, result);
   return result;
 }
@@ -67,11 +79,14 @@ async function translateAll(text: string): Promise<Record<Locale, string>> {
   const trimmed = text.trim();
   if (!trimmed) return result;
   const chunks = splitChunks(trimmed);
+  let detected: Locale | undefined;
   for (const target of TARGETS) {
     try {
       const parts: string[] = [];
       for (const chunk of chunks) {
-        parts.push(await translateChunk(chunk, target));
+        const out = await translateChunk(chunk, target);
+        parts.push(out.text);
+        if (!detected && out.detected) detected = out.detected;
       }
       const joined = parts.join(" ").trim();
       if (joined) result[target] = applyPreferredTerms(joined, target);
@@ -79,6 +94,8 @@ async function translateAll(text: string): Promise<Record<Locale, string>> {
       console.error("Translate failed", target, err);
     }
   }
+  // Keep the text exactly as typed in the language it was typed in.
+  if (detected) result[detected] = applyPreferredTerms(trimmed, detected);
   return result;
 }
 

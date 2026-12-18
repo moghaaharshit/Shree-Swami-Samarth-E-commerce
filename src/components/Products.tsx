@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import {
   CartIcon,
   ChevronDownIcon,
@@ -42,6 +42,7 @@ export default function Products({
     showWishlist,
     toggleWishlist,
     addToCart,
+    showToast,
     lang,
     t,
   } = useStore();
@@ -49,6 +50,26 @@ export default function Products({
   const [selectedVariant, setSelectedVariant] = useState<
     Record<string, number>
   >({});
+  const [quantities, setQuantities] = useState<Record<string, number>>({});
+  const [openDropdown, setOpenDropdown] = useState<string | null>(null);
+
+  // Close the size dropdown on outside click or Escape.
+  useEffect(() => {
+    if (!openDropdown) return;
+    const onDown = (event: MouseEvent) => {
+      const target = event.target as Element | null;
+      if (!target?.closest("[data-size-dropdown]")) setOpenDropdown(null);
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpenDropdown(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [openDropdown]);
 
   const isChipActive = (key: ChipKey) => {
     if (key === "wishlist") return wishlistOnly;
@@ -170,6 +191,18 @@ export default function Products({
                   : variant.price;
               const liked = wishlist.includes(product.slug);
               const name = productName(product, lang);
+              const qty = quantities[product.slug] ?? 1;
+              const isOpen = openDropdown === product.slug;
+              const sizeOptionLabel = (
+                v: (typeof product.variants)[number],
+              ) => {
+                const custom = customVariantLabel(v, lang);
+                if (custom) return custom;
+                return variantLabel(v, lang, t).replace(/\s*\(₹[^)]*\)\s*$/, "");
+              };
+              const selectedSizeLabel = sizeChosen
+                ? sizeOptionLabel(variant)
+                : t.products.selectVariant;
               return (
                 <article
                   key={product.slug}
@@ -228,40 +261,108 @@ export default function Products({
                     </p>
 
                     <div className="product-controls">
-                      <label
-                        htmlFor={`variant-${product.slug}`}
-                        className="sr-only"
-                      >
-                        {name} – {t.products.selectVariant}
-                      </label>
-                      <div className="select-wrap">
-                        <select
-                          id={`variant-${product.slug}`}
-                          value={safeIndex}
-                          onChange={(event) =>
-                            setSelectedVariant((prev) => ({
-                              ...prev,
-                              [product.slug]: Number(event.target.value),
-                            }))
+                      <div className="size-dropdown-wrap" data-size-dropdown>
+                        <button
+                          type="button"
+                          className={`size-trigger${sizeChosen ? " is-chosen" : ""}`}
+                          aria-haspopup="listbox"
+                          aria-expanded={isOpen}
+                          aria-label={`${name} – ${t.products.selectVariant}`}
+                          onClick={() =>
+                            setOpenDropdown(isOpen ? null : product.slug)
                           }
                         >
-                          {product.variants.map((variant, vIndex) => {
-                            const customLabel = customVariantLabel(variant, lang);
-                            return (
-                              <option key={variant.id} value={vIndex}>
-                                {customLabel ?? variantLabel(variant, lang, t)} (₹
-                                {formatINR(variant.price)})
-                              </option>
-                            );
-                          })}
-                        </select>
-                        <ChevronDownIcon className="select-chevron" />
+                          <span className="size-trigger-text">
+                            {sizeChosen
+                              ? `${selectedSizeLabel} × ${qty}`
+                              : t.products.selectVariant}
+                          </span>
+                          <ChevronDownIcon className="select-chevron" />
+                        </button>
+
+                        {isOpen && (
+                          <div
+                            className="size-dropdown-panel"
+                            role="listbox"
+                            aria-label={`${name} – ${t.products.selectVariant}`}
+                          >
+                            <p className="size-dropdown-title">
+                              {t.product.optionsLabel}
+                            </p>
+                            <div className="size-options">
+                              {product.variants.map((v, vIndex) => {
+                                const active =
+                                  sizeChosen && safeIndex === vIndex;
+                                return (
+                                  <button
+                                    key={v.id}
+                                    type="button"
+                                    role="option"
+                                    aria-selected={active}
+                                    className={`size-option${active ? " is-active" : ""}`}
+                                    onClick={() =>
+                                      setSelectedVariant((prev) => ({
+                                        ...prev,
+                                        [product.slug]: vIndex,
+                                      }))
+                                    }
+                                  >
+                                    <span>{sizeOptionLabel(v)}</span>
+                                    <strong>₹{formatINR(v.price)}</strong>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            <div className="size-qty-row">
+                              <span>{t.product.quantity}</span>
+                              <div
+                                className="qty-control"
+                                role="group"
+                                aria-label={`${name} – ${t.product.quantity}`}
+                              >
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setQuantities((prev) => ({
+                                      ...prev,
+                                      [product.slug]: Math.max(1, qty - 1),
+                                    }))
+                                  }
+                                  aria-label={t.product.decQty}
+                                >
+                                  -
+                                </button>
+                                <span>{qty}</span>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setQuantities((prev) => ({
+                                      ...prev,
+                                      [product.slug]: Math.min(99, qty + 1),
+                                    }))
+                                  }
+                                  aria-label={t.product.incQty}
+                                >
+                                  +
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        )}
                       </div>
 
                       <button
                         type="button"
                         className="add-btn"
-                        onClick={() => addToCart(product, safeIndex)}
+                        onClick={() => {
+                          if (!sizeChosen) {
+                            showToast(t.products.selectSizeFirst);
+                            setOpenDropdown(product.slug);
+                            return;
+                          }
+                          setOpenDropdown(null);
+                          void addToCart(product, safeIndex, qty);
+                        }}
                       >
                         <CartIcon />
                         <span>{t.products.addToCart}</span>

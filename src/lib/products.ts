@@ -21,8 +21,8 @@ import {
 const PRODUCTS_COLLECTION = "products";
 
 /** Cloudinary unsigned upload settings (public, no secret needed on the client). */
-const CLOUDINARY_CLOUD_NAME = "diavzcw31";
-const CLOUDINARY_UPLOAD_PRESET = "Shree Swami Smarth E-Commerce";
+const CLOUDINARY_CLOUD_NAME = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME ?? "";
+const CLOUDINARY_UPLOAD_PRESET = process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET ?? "";
 const CLOUDINARY_UPLOAD_URL = `https://api.cloudinary.com/v1_1/${CLOUDINARY_CLOUD_NAME}/image/upload`;
 
 export type StoredSize = {
