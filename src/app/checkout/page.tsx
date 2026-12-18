@@ -43,6 +43,13 @@ type PaymentOutcome =
   | { status: "cancelled" }
   | { status: "failed" };
 
+function resolveRazorpayLogo(logoUrl: string | undefined): string {
+  const raw = (logoUrl || "").trim() || "/images/logo-cow.png";
+  if (/^https?:\/\//i.test(raw)) return raw;
+  if (typeof window === "undefined") return raw;
+  return `${window.location.origin}${raw.startsWith("/") ? "" : "/"}${raw}`;
+}
+
 function loadRazorpayScript(): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);
   if (window.Razorpay) return Promise.resolve(true);
@@ -233,6 +240,7 @@ function CheckoutInner() {
         amount: Math.round(total * 100),
         currency: "INR",
         name: siteBrandName(site, lang, t.brand.legal),
+        image: resolveRazorpayLogo(site.logoUrl),
         description: t.checkout.onlineText,
         order_id: orderId,
         prefill: {
