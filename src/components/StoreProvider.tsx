@@ -37,7 +37,8 @@ import {
 import { subscribeAuth, signInWithGoogle as firebaseSignIn, signOutUser as firebaseSignOut, type AuthUser } from "@/lib/auth";
 import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
-import { customCategoryName, fill, productName, siteBrandName } from "@/i18n/format";
+import { customCategoryName, fill, productName, siteBrandName, variantLabel } from "@/i18n/format";
+import { saveCartToDb } from "@/lib/carts";
 
 export type CartLine = {
   id: string;
@@ -419,7 +420,13 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     async (product: Product, variantIndex = 0, qty = 1) => {
       if (!user) {
         try {
-          await firebaseSignIn();
+          const u = await firebaseSignIn();
+          setUser({
+            uid: u.uid,
+            displayName: u.displayName,
+            email: u.email,
+            photoURL: u.photoURL,
+          });
         } catch {
           showToast(t.common.signInFail);
           return;
@@ -500,6 +507,31 @@ export function StoreProvider({ children, initialView = "featured" }: { children
     }
     return details;
   }, [cart, products]);
+
+  // Save the cart items and user details in the database for signed-in users.
+  useEffect(() => {
+    if (!hydrated || !authReady || !user) return;
+    // Wait until the catalog is ready so saved items have full details.
+    if (cart.length > 0 && cartDetails.length === 0) return;
+    const items = cartDetails.map(({ line, product, variant }) => ({
+      slug: product.slug,
+      name: productName(product, lang),
+      variantIndex: line.variantIndex,
+      variantId: variant.id,
+      variantLabel: variantLabel(variant, lang, t),
+      price: variant.price,
+      qty: line.qty,
+      lineTotal: variant.price * line.qty,
+    }));
+    saveCartToDb({
+      userId: user.uid,
+      userEmail: user.email ?? undefined,
+      userName: user.displayName ?? undefined,
+      items,
+      itemCount: items.reduce((sum, item) => sum + item.qty, 0),
+      total: items.reduce((sum, item) => sum + item.lineTotal, 0),
+    }).catch((err) => console.error("Cart save failed", err));
+  }, [cart, cartDetails, hydrated, authReady, user, lang, t]);
 
   const cartCount = useMemo(
     () => cart.reduce((sum, line) => sum + line.qty, 0),

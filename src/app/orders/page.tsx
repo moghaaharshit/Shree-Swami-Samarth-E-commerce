@@ -22,6 +22,7 @@ function OrdersInner() {
   const [orders, setOrders] = useState<Order[]>([]);
   const [filter, setFilter] = useState<"all" | OrderStatus>("all");
   const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
 
   const ORDER_FILTERS: { key: "all" | OrderStatus; label: string }[] = [
@@ -44,6 +45,7 @@ function OrdersInner() {
       setError(t.orders.error);
     } finally {
       setLoading(false);
+      setLoaded(true);
     }
   };
 
@@ -56,9 +58,10 @@ function OrdersInner() {
     (order) => filter === "all" || normalizeOrderStatus(order.status) === filter,
   );
 
-  if (!authReady) {
+  if (!authReady || (user && !loaded)) {
     return (
-      <div className="container" style={{ padding: "4rem 1rem", textAlign: "center" }}>
+      <div className="container orders-loading" role="status" aria-live="polite">
+        <span className="orders-spinner" aria-hidden="true" />
         <p>{t.common.loading}</p>
       </div>
     );
@@ -81,6 +84,15 @@ function OrdersInner() {
             {t.order.homeBtn}
           </button>
         </div>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="container orders-loading" role="status" aria-live="polite">
+        <span className="orders-spinner" aria-hidden="true" />
+        <p>{t.common.loading}</p>
       </div>
     );
   }
