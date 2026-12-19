@@ -39,6 +39,7 @@ import { DEFAULT_LOCALE, isLocale, type Locale } from "@/i18n/config";
 import { getDictionary, type Dictionary } from "@/i18n/dictionaries";
 import { customCategoryName, fill, productName, siteBrandName, variantLabel } from "@/i18n/format";
 import { saveCartToDb } from "@/lib/carts";
+import { saveWishlistToDb } from "@/lib/wishlists";
 
 export type CartLine = {
   id: string;
@@ -159,35 +160,29 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       if (raw) {
         const parsed = JSON.parse(raw) as { cart?: unknown; wishlist?: unknown };
         if (Array.isArray(parsed.cart)) {
+          // Keep every saved line, including admin-added products that are
+          // loaded later from the database. Unknown products are skipped by cartDetails.
           const valid: CartLine[] = [];
           for (const item of parsed.cart as Partial<CartLine>[]) {
-            if (typeof item?.slug !== "string") continue;
-            const product = PRODUCTS.find((p) => p.slug === item.slug);
-            if (!product) continue;
+            if (typeof item?.slug !== "string" || !item.slug) continue;
             const variantIndex =
-              typeof item.variantIndex === "number" &&
-              item.variantIndex >= 0 &&
-              item.variantIndex < product.variants.length
-                ? item.variantIndex
+              typeof item.variantIndex === "number" && item.variantIndex >= 0
+                ? Math.floor(item.variantIndex)
                 : 0;
             const qty =
               typeof item.qty === "number" && item.qty > 0
                 ? Math.min(99, Math.floor(item.qty))
                 : 1;
-            valid.push({
-              id: `${item.slug}__${variantIndex}`,
-              slug: item.slug,
-              variantIndex,
-              qty,
-            });
+            const id = `${item.slug}__${variantIndex}`;
+            if (valid.some((line) => line.id === id)) continue;
+            valid.push({ id, slug: item.slug, variantIndex, qty });
           }
           setCart(valid);
         }
         if (Array.isArray(parsed.wishlist)) {
           setWishlist(
             (parsed.wishlist as unknown[]).filter(
-              (s): s is string =>
-                typeof s === "string" && PRODUCTS.some((p) => p.slug === s),
+              (s): s is string => typeof s === "string" && s.length > 0,
             ),
           );
         }
@@ -512,7 +507,7 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   useEffect(() => {
     if (!hydrated || !authReady || !user) return;
     // Wait until the catalog is ready so saved items have full details.
-    if (cart.length > 0 && cartDetails.length === 0) return;
+    if (!catalogReady) return;
     const items = cartDetails.map(({ line, product, variant }) => ({
       slug: product.slug,
       name: productName(product, lang),
@@ -531,7 +526,21 @@ export function StoreProvider({ children, initialView = "featured" }: { children
       itemCount: items.reduce((sum, item) => sum + item.qty, 0),
       total: items.reduce((sum, item) => sum + item.lineTotal, 0),
     }).catch((err) => console.error("Cart save failed", err));
-  }, [cart, cartDetails, hydrated, authReady, user, lang, t]);
+  }, [cart, cartDetails, hydrated, authReady, user, lang, t, catalogReady]);
+
+  // Save the wishlist in the database for signed-in users.
+  useEffect(() => {
+    if (!hydrated || !authReady || !user || !catalogReady) return;
+    const slugs = wishlist.filter((slug) =>
+      products.some((p) => p.slug === slug),
+    );
+    saveWishlistToDb({
+      userId: user.uid,
+      userEmail: user.email ?? undefined,
+      userName: user.displayName ?? undefined,
+      slugs,
+    }).catch((err) => console.error("Wishlist save failed", err));
+  }, [wishlist, products, hydrated, authReady, user, catalogReady]);
 
   const cartCount = useMemo(
     () => cart.reduce((sum, line) => sum + line.qty, 0),
