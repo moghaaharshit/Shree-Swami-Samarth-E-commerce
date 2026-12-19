@@ -72,7 +72,7 @@ type StoreValue = {
 
   user: AuthUser | null;
   authReady: boolean;
-  signInWithGoogle: () => Promise<void>;
+  signInWithGoogle: () => Promise<AuthUser>;
   signOutUser: () => Promise<void>;
 
   flyingItem: { image: string; name: string } | null;
@@ -396,12 +396,14 @@ export function StoreProvider({ children, initialView = "featured" }: { children
   const signInWithGoogle = useCallback(async () => {
     try {
       const u = await firebaseSignIn();
-      setUser({
+      const next: AuthUser = {
         uid: u.uid,
         displayName: u.displayName,
         email: u.email,
         photoURL: u.photoURL,
-      });
+      };
+      setUser(next);
+      return next;
     } catch (err) {
       console.error(err);
       throw err;

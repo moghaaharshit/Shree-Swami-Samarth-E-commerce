@@ -86,13 +86,18 @@ export function variantLabelFor(
 export async function placeOrder(
   order: Omit<Order, "id" | "createdAt" | "createdAtMs" | "status">,
 ): Promise<string> {
-  const docRef = await addDoc(collection(db, ORDERS_COLLECTION), {
-    ...order,
+  const now = Date.now();
+  // Firestore rejects `undefined` field values, so drop them before saving.
+  const payload: Record<string, unknown> = {
     status: "pending",
     createdAt: serverTimestamp(),
-    createdAtMs: Date.now(),
-    statusUpdatedAtMs: Date.now(),
-  });
+    createdAtMs: now,
+    statusUpdatedAtMs: now,
+  };
+  for (const [key, value] of Object.entries(order)) {
+    if (value !== undefined) payload[key] = value;
+  }
+  const docRef = await addDoc(collection(db, ORDERS_COLLECTION), payload);
   return docRef.id;
 }
 

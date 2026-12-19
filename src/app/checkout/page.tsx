@@ -272,9 +272,10 @@ function CheckoutInner() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) {
+    let activeUser = user;
+    if (!activeUser) {
       try {
-        await signInWithGoogle();
+        activeUser = await signInWithGoogle();
       } catch {
         showToast(t.common.signInFail);
         return;
@@ -341,8 +342,8 @@ function CheckoutInner() {
         })),
         total,
         locationLink: locationLink || undefined,
-        userId: user?.uid,
-        userEmail: user?.email ?? undefined,
+        userId: activeUser?.uid,
+        userEmail: activeUser?.email ?? undefined,
       });
       setOrderId(id);
       if (isBuyNow) {

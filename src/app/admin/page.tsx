@@ -83,15 +83,21 @@ export default function AdminPage() {
     if (authed) loadOrders();
   }, [authed]);
 
-  // Re-run the 24-hour auto cleanup while the admin panel stays open.
+  // Re-run the 24-hour auto cleanup while the admin panel stays open,
+  // and refresh orders when the admin comes back to this tab.
   useEffect(() => {
     if (!authed) return;
-    const timer = window.setInterval(() => {
+    const refresh = () => {
       fetchOrders()
         .then((data) => setOrders(data))
         .catch((err) => console.error(err));
-    }, 10 * 60 * 1000);
-    return () => window.clearInterval(timer);
+    };
+    const timer = window.setInterval(refresh, 10 * 60 * 1000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
   }, [authed]);
 
   const handleLogin = (e: React.FormEvent) => {
