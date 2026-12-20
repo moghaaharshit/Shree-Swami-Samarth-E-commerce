@@ -1,4 +1,5 @@
 import path from "node:path";
+import os from "node:os";
 import fs from "node:fs";
 import makeWASocket, {
   DisconnectReason,
@@ -40,7 +41,28 @@ type GlobalWithWa = typeof globalThis & {
   };
 };
 
-const AUTH_DIR = path.join(process.cwd(), ".whatsapp-auth");
+/**
+ * Pick a writable folder for Baileys auth files.
+ * Vercel's project folder is read-only, so use the temp folder there.
+ */
+function resolveAuthDir(): string {
+  const candidates = [
+    process.env.VERCEL ? path.join(os.tmpdir(), "sss-whatsapp-auth") : null,
+    path.join(process.cwd(), ".whatsapp-auth"),
+    path.join(os.tmpdir(), "sss-whatsapp-auth"),
+  ].filter((dir): dir is string => Boolean(dir));
+
+  for (const dir of candidates) {
+    try {
+      fs.mkdirSync(dir, { recursive: true });
+      fs.accessSync(dir, fs.constants.W_OK);
+      return dir;
+    } catch {}
+  }
+  return path.join(os.tmpdir(), "sss-whatsapp-auth");
+}
+
+const AUTH_DIR = resolveAuthDir();
 
 function getStore() {
   const g = globalThis as GlobalWithWa;
@@ -119,7 +141,7 @@ export function getWhatsAppState(): WhatsAppState {
  * If `onlyIfLinked` is true, it starts only when saved credentials exist.
  */
 export async function startWhatsApp(
-  options: { onlyIfLinked?: boolean; restart?: boolean } = {},
+  options: { onlyIfLinked?: boolean; restart?: boolean; waitForQrMs?: number } = {},
 ): Promise<WhatsAppState> {
   const store = getStore();
   if (store.status === "connected" && store.sock) return getWhatsAppState();
@@ -144,6 +166,7 @@ export async function startWhatsApp(
   clearReconnect(store);
 
   try {
+    fs.mkdirSync(AUTH_DIR, { recursive: true });
     const { state, saveCreds } = await useMultiFileAuthState(AUTH_DIR);
     let version: [number, number, number] | undefined;
     try {
@@ -222,6 +245,15 @@ export async function startWhatsApp(
     store.error = "Could not start WhatsApp. Try again.";
   } finally {
     store.starting = false;
+  }
+
+  // On serverless hosts (Vercel) the function can freeze after the response,
+  // so wait briefly here until the QR code is ready and return it in the reply.
+  if (options.waitForQrMs && store.status === "connecting") {
+    const deadline = Date.now() + options.waitForQrMs;
+    while (store.status === "connecting" && Date.now() < deadline) {
+      await new Promise((r) => setTimeout(r, 300));
+    }
   }
 
   return getWhatsAppState();
