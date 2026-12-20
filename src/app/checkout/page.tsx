@@ -346,6 +346,28 @@ function CheckoutInner() {
         userEmail: activeUser?.email ?? undefined,
       });
       setOrderId(id);
+      // Tell the linked WhatsApp number about the new order (fire and forget).
+      void fetch("/api/whatsapp/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          orderId: id,
+          customer: {
+            fullName: fullName.trim(),
+            phone: phone.trim(),
+            address: address.trim(),
+          },
+          items: items.map((it) => ({
+            name: it.name,
+            variantLabel: it.variantLabel,
+            qty: it.qty,
+            lineTotal: it.lineTotal,
+          })),
+          total,
+          paymentMethod,
+          locationLink: locationLink || undefined,
+        }),
+      }).catch(() => {});
       if (isBuyNow) {
         try {
           sessionStorage.removeItem("sss-buy-now");
