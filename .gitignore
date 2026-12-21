@@ -16,9 +16,6 @@ next-env.d.ts
 *.pem
 *.tsbuildinfo
 
-# WhatsApp linked session (Baileys)
-/.whatsapp-auth/
-
 # debug / preview
 .preview/
 .cloud-attachments/

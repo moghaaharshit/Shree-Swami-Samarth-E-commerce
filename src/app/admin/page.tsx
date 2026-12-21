@@ -18,15 +18,13 @@ import AdminProducts from "@/components/AdminProducts";
 import AdminCategories from "@/components/AdminCategories";
 import AdminGeneral from "@/components/AdminGeneral";
 import AdminBanners from "@/components/AdminBanners";
-import AdminWhatsApp from "@/components/AdminWhatsApp";
 
 type AdminView =
   | "orders"
   | "products"
   | "categories"
   | "banners"
-  | "general"
-  | "whatsapp";
+  | "general";
 
 const ORDER_FILTERS: { key: "all" | OrderStatus; label: string }[] = [
   { key: "all", label: "सर्व" },
@@ -306,25 +304,13 @@ export default function AdminPage() {
           >
             ⚙️ General
           </button>
-          <button
-            type="button"
-            className={`admin-sidebar-item${view === "whatsapp" ? " is-active" : ""}`}
-            onClick={() => {
-              setView("whatsapp");
-              setSidebarOpen(false);
-            }}
-          >
-            💬 WhatsApp
-          </button>
           <div className="admin-sidebar-stats">
             <span className="admin-sidebar-stat-label">एकूण ऑर्डर</span>
             <span className="admin-sidebar-stat-value">{orders.length}</span>
           </div>
         </aside>
         <main className="admin-main">
-          {view === "whatsapp" ? (
-            <AdminWhatsApp />
-          ) : view === "products" ? (
+          {view === "products" ? (
             <AdminProducts />
           ) : view === "categories" ? (
             <AdminCategories />
