@@ -72,6 +72,44 @@ function loadRazorpayScript(): Promise<boolean> {
   });
 }
 
+const FORMSPREE_ENDPOINT = "https://formspree.io/f/mbgyzpzy";
+
+function notifyNewOrderByEmail(order: {
+  orderId: string;
+  customer: { fullName: string; phone: string; address: string };
+  items: CheckoutItem[];
+  total: number;
+  paymentMethod: "cod" | "online";
+  locationLink?: string;
+  userEmail?: string;
+}): void {
+  const lines = order.items
+    .map(
+      (it) =>
+        `- ${it.name} (${it.variantLabel}) x ${it.qty} = Rs.${formatINR(it.lineTotal)}`,
+    )
+    .join("\n");
+  fetch(FORMSPREE_ENDPOINT, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify({
+      subject: `New Order ${order.orderId} - Rs.${formatINR(order.total)}`,
+      orderId: order.orderId,
+      name: order.customer.fullName,
+      phone: order.customer.phone,
+      address: order.customer.address,
+      email: order.userEmail || "Not signed in",
+      paymentMethod: order.paymentMethod === "online" ? "Online (Paid)" : "Cash on Delivery",
+      items: lines,
+      total: `Rs.${formatINR(order.total)}`,
+      locationLink: order.locationLink || "-",
+    }),
+  }).catch((err) => console.error("Formspree order email failed", err));
+}
+
 type CheckoutItem = {
   key: string;
   slug: string;
@@ -346,6 +384,19 @@ function CheckoutInner() {
         userEmail: activeUser?.email ?? undefined,
       });
       setOrderId(id);
+      notifyNewOrderByEmail({
+        orderId: id,
+        customer: {
+          fullName: fullName.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+        },
+        items,
+        total,
+        paymentMethod,
+        locationLink: locationLink || undefined,
+        userEmail: activeUser?.email ?? undefined,
+      });
       if (isBuyNow) {
         try {
           sessionStorage.removeItem("sss-buy-now");
