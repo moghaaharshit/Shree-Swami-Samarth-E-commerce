@@ -1,5 +1,6 @@
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL || "https://shreeswamisamarth.in"
+  process.env.NEXT_PUBLIC_SITE_URL ||
+  "https://www.shreeswamisamarthgaushallawngha.com"
 ).replace(/\/$/, "");
 
 export const SITE = {
