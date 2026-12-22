@@ -26,7 +26,7 @@ function buildJsonLd() {
       position: index + 1,
       item: {
         "@type": "Product",
-        "@id": `${SITE_URL}/#product-${product.slug}`,
+        "@id": `${SITE_URL}/products/${product.slug}#product`,
         name: `${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""}`,
         description: product.description.mr,
         image: `${SITE_URL}${product.image}`,
@@ -40,7 +40,7 @@ function buildJsonLd() {
           highPrice,
           offerCount: product.variants.length,
           availability: "https://schema.org/InStock",
-          url: `${SITE_URL}/#product-${product.slug}`,
+          url: `${SITE_URL}/products/${product.slug}`,
         },
       },
     };
@@ -87,7 +87,7 @@ function buildJsonLd() {
             itemOffered: {
               "@type": "Product",
               name: product.name.mr,
-              url: `${SITE_URL}/#product-${product.slug}`,
+              url: `${SITE_URL}/products/${product.slug}`,
             },
           })),
         },
