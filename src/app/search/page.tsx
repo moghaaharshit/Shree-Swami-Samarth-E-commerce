@@ -11,10 +11,12 @@ import FloatingWhatsApp from "@/components/FloatingWhatsApp";
 import Toast from "@/components/Toast";
 
 function SearchInner() {
-  const { showAll, t } = useStore();
+  const { showAll, setQuery, t } = useStore();
   useEffect(() => {
     showAll(false);
-  }, [showAll]);
+    const q = new URLSearchParams(window.location.search).get("q");
+    if (q && q.trim()) setQuery(q.trim());
+  }, [showAll, setQuery]);
   return (
     <main id="main" style={{ paddingTop: "1rem" }}>
       <Products title={t.products.allLabel} simple />

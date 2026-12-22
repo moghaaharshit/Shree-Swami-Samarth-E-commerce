@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import {
   ClockIcon,
   MapPinIcon,
@@ -95,13 +96,10 @@ export default function Footer() {
           <ul>
             {PRODUCTS.map((product) => (
               <li key={product.slug}>
-                <button
-                  type="button"
-                  onClick={() => showGroup(`item:${product.slug}`, true)}
-                >
+                <Link href={`/products/${product.slug}`}>
                   {pick(product.name, lang)}
                   {product.line2 ? ` ${pick(product.line2, lang)}` : ""}
-                </button>
+                </Link>
               </li>
             ))}
           </ul>

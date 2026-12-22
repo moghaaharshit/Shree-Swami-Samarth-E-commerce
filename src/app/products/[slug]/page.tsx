@@ -28,12 +28,25 @@ export async function generateMetadata({
   const title = fullName(product);
   const image = product.images?.[0] ?? product.image;
   const url = `${SITE_URL}/products/${slug}`;
-  const keywords = [
-    ...product.keywords,
-    product.name.mr,
-    ...(product.line2 ? [product.line2.mr] : []),
-    product.name.en ?? "",
-  ].filter(Boolean);
+  const keywords = Array.from(
+    new Set(
+      [
+        ...product.keywords,
+        product.name.mr,
+        product.name.hi,
+        product.name.en,
+        ...(product.line2
+          ? [product.line2.mr, product.line2.hi, product.line2.en]
+          : []),
+        ...SITE.alternateNames,
+        "श्री स्वामी समर्थ गौशाळा",
+        "गौशाळा लावणगेरे सातारा",
+        "Lavangaon Satara",
+        "ऑनलाइन ऑर्डर",
+        "संपूर्ण भारतात डिलिव्हरी",
+      ].filter(Boolean) as string[],
+    ),
+  );
   return {
     title,
     description: product.description.mr,
@@ -80,8 +93,8 @@ function buildProductJsonLd(slug: string) {
         image: images,
         sku: product.slug,
         category: product.groups.join(", "),
-        keywords: product.keywords.join(", "),
-        brand: { "@type": "Brand", name: SITE.legalName },
+        keywords: Array.from(new Set([...product.keywords, product.name.mr, product.name.hi, product.name.en].filter(Boolean))).join(", "),
+        brand: { "@type": "Brand", name: SITE.legalName, alternateName: SITE.alternateNames },
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "INR",

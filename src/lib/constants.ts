@@ -7,8 +7,20 @@ export const SITE = {
   name: "श्री स्वामी समर्थ गौशाळा",
   legalName: "श्री स्वामी समर्थ गौशाळा",
   nameEn: "Shree Swami Samarth Gaushala",
+  alternateNames: [
+    "श्री स्वामी समर्थ गौशाळा",
+    "श्री स्वामी समर्थ गौशाला",
+    "स्वामी समर्थ गौशाळा",
+    "स्वामी समर्थ गौशाला",
+    "Shree Swami Samarth Gaushala",
+    "Shri Swami Samarth Gaushala",
+    "Shree Swami Samarth Gaushala Lavangaon",
+    "Shree Swami Samarth Gaushala Lavangaon Satara",
+    "Swami Samarth Gaushala",
+    "Swami Samarth Gaushala Lavangaon Satara",
+  ],
   description:
-    "शुद्ध गोमय व गौउत्पादने – गोवऱ्या, तूप, कपूर, तांदूळ व धार्मिक साहित्य. श्री स्वामी समर्थ गौशाळा, लावणगेरे, सातारा.",
+    "श्री स्वामी समर्थ गौशाळा, लावणगेरे, सातारा – शुद्ध गोवऱ्या, गावठी शेणी, देशी गायीचे तूप, भीमसेनी कपूर, अखंड तांदूळ, हवन समिधा व गोमय चप्पल. ऑनलाइन ऑर्डर, संपूर्ण भारतात डिलिव्हरी.",
   tagline: "गोमाता आधारित पारंपरिक व धार्मिक उपयोगी उत्पादने",
   addressLines: [
     "श्री स्वामी समर्थ गौशाळा",
