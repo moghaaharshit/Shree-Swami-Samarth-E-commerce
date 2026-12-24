@@ -1,7 +1,18 @@
-export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL ||
-  "https://www.shreeswamisamarthgaushallawngha.com"
-).replace(/\/$/, "");
+const DEFAULT_SITE_URL = "https://www.shreeswamisamarthgaushallawngha.com";
+
+function resolveSiteUrl(): string {
+  const raw = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (!raw) return DEFAULT_SITE_URL;
+  const value = raw.replace(/\/$/, "");
+  // The old shreeswamisamarth.in domain is not connected to this site.
+  // Never let a stale env value send canonical, robots or sitemap links there.
+  if (/(^|\/\/)(www\.)?shreeswamisamarth\.in$/i.test(value)) {
+    return DEFAULT_SITE_URL;
+  }
+  return value;
+}
+
+export const SITE_URL = resolveSiteUrl();
 
 export const SITE = {
   name: "श्री स्वामी समर्थ गौशाळा",
