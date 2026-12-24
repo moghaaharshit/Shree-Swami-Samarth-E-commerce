@@ -32,6 +32,7 @@ function buildJsonLd() {
         description: product.description.mr,
         image: `${SITE_URL}${product.image}`,
         sku: product.slug,
+        mpn: product.slug,
         category: product.groups.join(", "),
         brand: { "@type": "Brand", name: SITE.legalName },
         offers: {
@@ -41,6 +42,8 @@ function buildJsonLd() {
           highPrice,
           offerCount: product.variants.length,
           availability: "https://schema.org/InStock",
+          itemCondition: "https://schema.org/NewCondition",
+          priceValidUntil: "2027-12-31",
           url: `${SITE_URL}/products/${product.slug}`,
         },
       },
@@ -80,18 +83,6 @@ function buildJsonLd() {
         priceRange: "₹",
         currenciesAccepted: "INR",
         sameAs: [SITE.mapsUrl],
-        hasOfferCatalog: {
-          "@type": "OfferCatalog",
-          name: "श्री स्वामी समर्थ गौशाळेतील उत्पादने",
-          itemListElement: PRODUCTS.map((product) => ({
-            "@type": "Offer",
-            itemOffered: {
-              "@type": "Product",
-              name: product.name.mr,
-              url: `${SITE_URL}/products/${product.slug}`,
-            },
-          })),
-        },
       },
       {
         "@type": "WebSite",

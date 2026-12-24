@@ -70,18 +70,18 @@ function buildJsonLd() {
         priceRange: "₹",
         currenciesAccepted: "INR",
         sameAs: [SITE.mapsUrl],
-        hasOfferCatalog: {
-          "@type": "OfferCatalog",
-          name: "श्री स्वामी समर्थ गौशाळेतील उत्पादने",
-          itemListElement: PRODUCTS.map((product) => ({
-            "@type": "Offer",
-            itemOffered: {
-              "@type": "Product",
-              name: product.name.mr,
-              url: `${SITE_URL}/products/${product.slug}`,
-            },
-          })),
-        },
+      },
+      {
+        "@type": "ItemList",
+        "@id": `${PAGE_URL}/#products`,
+        name: "श्री स्वामी समर्थ गौशाळेतील उत्पादने",
+        numberOfItems: PRODUCTS.length,
+        itemListElement: PRODUCTS.map((product, index) => ({
+          "@type": "ListItem",
+          position: index + 1,
+          url: `${SITE_URL}/products/${product.slug}`,
+          name: `${product.name.mr}${product.line2 ? ` ${product.line2.mr}` : ""}`,
+        })),
       },
       {
         "@type": "BreadcrumbList",
