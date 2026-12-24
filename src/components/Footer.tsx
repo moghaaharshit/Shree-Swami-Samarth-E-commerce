@@ -88,6 +88,11 @@ export default function Footer() {
                 {t.footer.faq}
               </button>
             </li>
+            <li>
+              <Link href="/gaushala-lavangaon-satara">
+                {lang === "en" ? "Gaushala Satara" : "गौशाळा सातारा"}
+              </Link>
+            </li>
           </ul>
         </nav>
 

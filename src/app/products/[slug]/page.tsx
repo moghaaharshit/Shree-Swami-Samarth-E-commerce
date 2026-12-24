@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getProduct, PRODUCTS, SITE, SITE_URL } from "@/data/site";
 import ProductDetail from "@/components/ProductDetail";
+import ProductSeoContent from "@/components/ProductSeoContent";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import FlyToCart from "@/components/FlyToCart";
@@ -149,6 +150,7 @@ export default async function ProductPage({
       <StoreProvider initialView="all">
         <Header />
         <ProductDetail />
+        <ProductSeoContent slug={slug} />
         <Footer />
         <CartDrawer />
         <FlyToCart />
