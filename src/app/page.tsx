@@ -34,7 +34,11 @@ function buildJsonLd() {
         sku: product.slug,
         mpn: product.slug,
         category: product.groups.join(", "),
-        brand: { "@type": "Brand", name: SITE.legalName },
+        brand: {
+          "@type": "Brand",
+          name: SITE.nameEn,
+          alternateName: SITE.legalName,
+        },
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "INR",
@@ -56,7 +60,7 @@ function buildJsonLd() {
       {
         "@type": "Store",
         "@id": ORG_ID,
-        name: SITE.legalName,
+        name: SITE.nameEn,
         alternateName: SITE.alternateNames,
         url: SITE_URL,
         logo: `${SITE_URL}/images/logo-cow.png`,
@@ -88,7 +92,7 @@ function buildJsonLd() {
         "@type": "WebSite",
         "@id": WEBSITE_ID,
         url: SITE_URL,
-        name: SITE.legalName,
+        name: SITE.nameEn,
         alternateName: SITE.alternateNames,
         description: SITE.description,
         inLanguage: "mr-IN",
@@ -105,7 +109,7 @@ function buildJsonLd() {
       {
         "@type": "ItemList",
         "@id": `${SITE_URL}/#products`,
-        name: "श्री स्वामी समर्थ गौशाळेतील उत्पादने",
+        name: "Shree Swami Samarth Gaushala – श्री स्वामी समर्थ गौशाळेतील उत्पादने",
         numberOfItems: PRODUCTS.length,
         itemListElement: productItems,
       },

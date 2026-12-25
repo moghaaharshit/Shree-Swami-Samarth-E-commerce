@@ -10,7 +10,7 @@ export default function SeoContent() {
     <section className="seo-section" id="gaushala-info" aria-labelledby="seo-title">
       <div className="container seo-container">
         <h2 id="seo-title" className="seo-title">
-          श्री स्वामी समर्थ गौशाळा, लावणगेरे, सातारा – शुद्ध गोमय व गौउत्पादने ऑनलाइन
+          Shree Swami Samarth Gaushala – श्री स्वामी समर्थ गौशाळा, लावणगेरे, सातारा
         </h2>
 
         <p className="seo-lead">

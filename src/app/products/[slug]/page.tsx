@@ -40,6 +40,8 @@ export async function generateMetadata({
           ? [product.line2.mr, product.line2.hi, product.line2.en]
           : []),
         ...SITE.alternateNames,
+        "Shree Swami Samarth Gaushala",
+        "Shree Swami Smarth Gaushala",
         "श्री स्वामी समर्थ गौशाळा",
         "गौशाळा लावणगेरे सातारा",
         "Lavangaon Satara",
@@ -57,8 +59,8 @@ export async function generateMetadata({
       type: "website",
       locale: "mr_IN",
       url,
-      siteName: SITE.legalName,
-      title: `${title} | ${SITE.name}`,
+      siteName: SITE.nameEn,
+      title: `${title} | ${SITE.nameEn}`,
       description: product.description.mr,
       images: [
         {
@@ -69,7 +71,7 @@ export async function generateMetadata({
     },
     twitter: {
       card: "summary_large_image",
-      title: `${title} | ${SITE.name}`,
+      title: `${title} | ${SITE.nameEn}`,
       description: product.description.mr,
       images: [{ url: image, alt: product.imageAlt.mr }],
     },
@@ -96,7 +98,11 @@ function buildProductJsonLd(slug: string) {
         mpn: product.slug,
         category: product.groups.join(", "),
         keywords: Array.from(new Set([...product.keywords, product.name.mr, product.name.hi, product.name.en].filter(Boolean))).join(", "),
-        brand: { "@type": "Brand", name: SITE.legalName, alternateName: SITE.alternateNames },
+        brand: {
+          "@type": "Brand",
+          name: SITE.nameEn,
+          alternateName: SITE.alternateNames,
+        },
         offers: {
           "@type": "AggregateOffer",
           priceCurrency: "INR",
@@ -107,7 +113,7 @@ function buildProductJsonLd(slug: string) {
           itemCondition: "https://schema.org/NewCondition",
           priceValidUntil: "2027-12-31",
           url,
-          seller: { "@type": "Organization", name: SITE.legalName },
+          seller: { "@type": "Organization", name: SITE.nameEn },
         },
       },
       {

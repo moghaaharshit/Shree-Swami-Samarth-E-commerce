@@ -21,20 +21,20 @@ import SmoothScroll from "@/components/SmoothScroll";
 import GlobalLoader from "@/components/GlobalLoader";
 
 const defaultTitle =
-  "श्री स्वामी समर्थ गौशाळा, लावणगेरे सातारा | गोवऱ्या, गावठी शेणी, शुद्ध तूप व कपूर ऑनलाइन";
+  "Shree Swami Samarth Gaushala – श्री स्वामी समर्थ गौशाळा, लावणगेरे सातारा | गोवऱ्या, गावठी शेणी, शुद्ध तूप व कपूर ऑनलाइन";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
     default: defaultTitle,
-    template: `%s | ${SITE.name}`,
+    template: `%s | ${SITE.nameEn}`,
   },
   description: SITE.description,
-  applicationName: SITE.legalName,
+  applicationName: SITE.nameEn,
   keywords: SEO_KEYWORDS,
-  authors: [{ name: SITE.legalName, url: SITE_URL }],
-  creator: SITE.legalName,
-  publisher: SITE.legalName,
+  authors: [{ name: SITE.nameEn, url: SITE_URL }],
+  creator: SITE.nameEn,
+  publisher: SITE.nameEn,
   category: "shopping",
   alternates: {
     canonical: "/",
@@ -47,7 +47,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "mr_IN",
     url: SITE_URL,
-    siteName: SITE.legalName,
+    siteName: SITE.nameEn,
     title: defaultTitle,
     description: SITE.description,
     images: [

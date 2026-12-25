@@ -12,9 +12,10 @@ import { SEO_KEYWORDS } from "@/lib/constants";
 
 const PAGE_URL = `${SITE_URL}/gaushala-lavangaon-satara`;
 
-const title = "गौशाळा सातारा – श्री स्वामी समर्थ गौशाळा, लावणगेरे, सातारा";
+const title =
+  "Shree Swami Samarth Gaushala, Lavangaon Satara – गौशाळा सातारा | श्री स्वामी समर्थ गौशाळा";
 const description =
-  "श्री स्वामी समर्थ गौशाळा, लावणगेरे, सातारा (महाराष्ट्र) – गोवऱ्या, गावठी शेणी, गोमय चप्पल, शुद्ध देशी तूप, भीमसेनी कपूर, अखंड तांदूळ व हवन समिधा ऑनलाइन. संपूर्ण भारतात डिलिव्हरी.";
+  "Shree Swami Samarth Gaushala, Lavangaon, Satara (Maharashtra) – श्री स्वामी समर्थ गौशाळा येथील गोवऱ्या, गावठी शेणी, गोमय चप्पल, शुद्ध देशी तूप, भीमसेनी कपूर, अखंड तांदूळ व हवन समिधा ऑनलाइन. संपूर्ण भारतात डिलिव्हरी.";
 
 export const metadata: Metadata = {
   title,
@@ -25,8 +26,8 @@ export const metadata: Metadata = {
     type: "website",
     locale: "mr_IN",
     url: PAGE_URL,
-    siteName: SITE.legalName,
-    title: `${title} | ${SITE.name}`,
+    siteName: SITE.nameEn,
+    title,
     description,
     images: [
       {
@@ -39,7 +40,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: `${title} | ${SITE.name}`,
+    title,
     description,
     images: [{ url: "/twitter-image.jpg", alt: "श्री स्वामी समर्थ गौशाळा, लावणगेरे, सातारा" }],
   },
@@ -52,7 +53,7 @@ function buildJsonLd() {
       {
         "@type": "Store",
         "@id": `${SITE_URL}/#organization`,
-        name: SITE.legalName,
+        name: SITE.nameEn,
         alternateName: SITE.alternateNames,
         url: SITE_URL,
         logo: `${SITE_URL}/images/logo-cow.png`,
@@ -74,7 +75,7 @@ function buildJsonLd() {
       {
         "@type": "ItemList",
         "@id": `${PAGE_URL}/#products`,
-        name: "श्री स्वामी समर्थ गौशाळेतील उत्पादने",
+        name: "Shree Swami Samarth Gaushala – श्री स्वामी समर्थ गौशाळेतील उत्पादने",
         numberOfItems: PRODUCTS.length,
         itemListElement: PRODUCTS.map((product, index) => ({
           "@type": "ListItem",
